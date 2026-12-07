@@ -1,0 +1,162 @@
+name: Release
+
+# Push a tag like v0.1.0 to build Linux, Windows, macOS, Android and the web/PWA bundle.
+# Everything is attached to a DRAFT release; review it, then publish it manually.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  create-release:
+    runs-on: ubuntu-22.04
+    outputs:
+      release_id: ${{ steps.create.outputs.id }}
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - id: tag
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then TAG="$GITHUB_REF_NAME"; else TAG="dev-${GITHUB_RUN_NUMBER}"; fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - id: create
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          id=$(gh api "repos/${{ github.repository }}/releases" \
+            -f tag_name="$TAG" -f name="Open Chess 3D $TAG" \
+            -f target_commitish="${{ github.sha }}" -F draft=true --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+  desktop:
+    needs: create-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux, os: ubuntu-22.04, args: '' }
+          - { name: windows, os: windows-latest, args: '' }
+          - { name: macos-arm64, os: macos-latest, args: '--target aarch64-apple-darwin' }
+          - { name: macos-x64, os: macos-latest, args: '--target x86_64-apple-darwin' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ startsWith(matrix.name, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+      - name: Linux build dependencies
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - run: npm install
+      - name: Generate platform icons
+        run: npx tauri icon public/icons/icon-1024.png
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+          args: ${{ matrix.args }}
+
+  android:
+    needs: create-release
+    runs-on: ubuntu-22.04
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - name: Install the newest stable SDK platform, build-tools and NDK
+        run: |
+          latest() { sdkmanager --list 2>/dev/null | grep -oE "$1" | sort -V | tail -1 | tr -d ' '; }
+          PLATFORM=$(latest 'platforms;android-[0-9]+ ')
+          BUILDTOOLS=$(latest 'build-tools;[0-9]+\.[0-9]+\.[0-9]+ ')
+          NDK=$(latest 'ndk;[0-9]+\.[0-9]+\.[0-9]+ ')
+          echo "Using $PLATFORM, $BUILDTOOLS, $NDK"
+          sdkmanager "platform-tools" "$PLATFORM" "$BUILDTOOLS" "$NDK"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/${NDK#ndk;}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK#ndk;}" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+      - run: npm install
+      - run: npx tauri icon public/icons/icon-1024.png
+      - name: Initialise Android project
+        run: npx tauri android init
+      - name: Build APK and AAB
+        run: npx tauri android build --apk --aab
+      - name: Sign (only if keystore secrets are configured)
+        if: ${{ env.KEYSTORE_B64 != '' }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          for apk in $(find src-tauri/gen/android -name '*-unsigned.apk'); do
+            "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "${apk%-unsigned.apk}-signed.apk" "$apk"
+          done
+          for aab in $(find src-tauri/gen/android -name '*.aab'); do
+            jarsigner -keystore "$RUNNER_TEMP/release.jks" -storepass "$KS_PASS" -keypass "$KEY_PASS" "$aab" "$KEY_ALIAS"
+          done
+      - name: Collect and upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.create-release.outputs.tag }}
+        run: |
+          mkdir out
+          # Prefer signed APKs; otherwise ship the unsigned ones (not installable until signed).
+          if [ -n "$KEYSTORE_B64" ]; then
+            find src-tauri/gen/android -name '*-signed.apk' -exec cp {} out/ \;
+          else
+            find src-tauri/gen/android -name '*-unsigned.apk' -exec cp {} out/ \;
+          fi
+          find src-tauri/gen/android -name '*.aab' -exec cp {} out/ \;
+          for f in out/*; do
+            n="open-chess-3d-${TAG}-android-$(basename "$f")"
+            gh api --method POST \
+              "https://uploads.github.com/repos/${{ github.repository }}/releases/${{ needs.create-release.outputs.release_id }}/assets?name=$n" \
+              -H "Content-Type: application/octet-stream" --input "$f"
+          done
+
+  web:
+    needs: create-release
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build
+      - name: Zip and upload the static web/PWA build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.create-release.outputs.tag }}
+        run: |
+          (cd dist && zip -qr "../open-chess-3d-${TAG}-web.zip" .)
+          gh api --method POST \
+            "https://uploads.github.com/repos/${{ github.repository }}/releases/${{ needs.create-release.outputs.release_id }}/assets?name=open-chess-3d-${TAG}-web.zip" \
+            -H "Content-Type: application/octet-stream" --input "open-chess-3d-${TAG}-web.zip"

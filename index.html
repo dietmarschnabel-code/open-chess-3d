@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1b1d22" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <title>Open Chess 3D</title>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <aside id="panel">
+      <h1>Open Chess 3D</h1>
+      <label><span data-i18n="language">Language</span>
+        <select id="lang"></select>
+      </label>
+      <label><span data-i18n="mode">Mode</span>
+        <select id="mode">
+          <option value="cpu" data-i18n="modeCpu">Play the computer</option>
+          <option value="local" data-i18n="modeLocal">Two players, one screen</option>
+        </select>
+      </label>
+      <label><span data-i18n="color">Your colour</span>
+        <select id="color">
+          <option value="w" data-i18n="white">White</option>
+          <option value="b" data-i18n="black">Black</option>
+        </select>
+      </label>
+      <label><span><span data-i18n="strength">Computer strength</span>: <output id="levelOut">8</output></span>
+        <input id="level" type="range" min="0" max="20" value="8" />
+      </label>
+      <label><span data-i18n="board">Board</span>
+        <select id="style">
+          <option value="wood" data-i18n="wood">Wood</option>
+          <option value="marble" data-i18n="marble">Marble</option>
+          <option value="flat" data-i18n="plain">Plain</option>
+        </select>
+      </label>
+      <label class="inline"><input id="sound" type="checkbox" checked /> <span data-i18n="sound">Sound</span></label>
+      <div class="views" role="group" data-i18n-aria="camera" aria-label="Camera view">
+        <button class="secondary" data-v="white" data-i18n="white">White</button>
+        <button class="secondary" data-v="black" data-i18n="black">Black</button>
+        <button class="secondary" data-v="top" data-i18n="top">Top</button>
+        <button class="secondary" data-v="side" data-i18n="side">Side</button>
+      </div>
+      <div class="row">
+        <button id="newgame" data-i18n="newGame">New game</button>
+        <button id="undo" class="secondary" data-i18n="undo">Undo</button>
+      </div>
+      <p id="status" role="status"></p>
+      <ol id="moves" data-i18n-aria="moves" aria-label="Moves"></ol>
+    </aside>
+    <div id="promo" hidden>
+      <div class="box" role="dialog" data-i18n-aria="promote" aria-label="Promote pawn">
+        <p data-i18n="promote">Promote pawn to</p>
+        <div class="row">
+          <button data-p="q" data-i18n="queen">Queen</button>
+          <button data-p="r" data-i18n="rook">Rook</button>
+          <button data-p="b" data-i18n="bishop">Bishop</button>
+          <button data-p="n" data-i18n="knight">Knight</button>
+        </div>
+        <button id="promoCancel" class="secondary" data-i18n="cancel">Cancel</button>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
