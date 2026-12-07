@@ -1,7 +1,7 @@
 name: Release
 
-# Push a tag like v0.1.0 to build Linux, Windows, macOS, Android and the web/PWA bundle.
-# Everything is attached to a DRAFT release; review it, then publish it manually.
+# Push a tag like v0.1.0 (or publish a release on GitHub) to build Linux, Windows, macOS, Android and the web/PWA bundle.
+# Attaches assets to an existing release for the tag if one exists; otherwise creates a DRAFT release to publish manually.
 on:
   push:
     tags: ['v*']
@@ -26,9 +26,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          id=$(gh api "repos/${{ github.repository }}/releases" \
-            -f tag_name="$TAG" -f name="Open Chess 3D $TAG" \
-            -f target_commitish="${{ github.sha }}" -F draft=true --jq .id)
+          if ! id=$(gh api "repos/${{ github.repository }}/releases/tags/$TAG" --jq '.id // empty' 2>/dev/null) || [ -z "$id" ]; then
+            id=$(gh api "repos/${{ github.repository }}/releases" \
+              -f tag_name="$TAG" -f name="Open Chess 3D $TAG" \
+              -f target_commitish="${{ github.sha }}" -F draft=true --jq .id)
+          fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
   desktop:
