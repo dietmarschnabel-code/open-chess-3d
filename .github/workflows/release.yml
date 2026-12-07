@@ -86,7 +86,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
       - name: Install the newest stable SDK platform, build-tools and NDK
         run: |
           latest() { sdkmanager --list 2>/dev/null | grep -oE "$1" | sort -V | tail -1 | tr -d ' '; }
