@@ -1,13 +1,24 @@
 import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
 import { VitePWA } from 'vite-plugin-pwa';
+
+const pkg = JSON.parse(readFileSync('./package.json', 'utf8'));
 
 // The Tauri CLI sets TAURI_ENV_PLATFORM; the service worker is only for the plain web build.
 const tauri = !!process.env.TAURI_ENV_PLATFORM;
 
 export default defineConfig({
   clearScreen: false,
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   server: { port: 5173, strictPort: true, host: process.env.TAURI_DEV_HOST || false },
   plugins: [
+    {
+      // Ship the changelog with every web build (and therefore with the desktop/Android apps).
+      name: 'emit-changelog',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'CHANGELOG.md', source: readFileSync('CHANGELOG.md', 'utf8') });
+      },
+    },
     VitePWA({
       disable: tauri,
       registerType: 'autoUpdate',

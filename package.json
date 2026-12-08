@@ -1,6 +1,6 @@
 {
   "name": "open-chess-3d",
-  "version": "0.1.0",
+  "version": "1.0.1",
   "description": "Open-source 3D chess in the browser: play against Stockfish (and, later, other people online).",
   "license": "MIT",
   "author": "Dietmar Schnabel <dietmar.schnabel<at>gmail.com>",

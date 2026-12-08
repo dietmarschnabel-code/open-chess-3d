@@ -1,0 +1,35 @@
+# Changelog
+
+All notable changes to Open Chess 3D are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [1.0.1]
+
+### Added
+- Three-dots menu button in a new top bar that shows and hides the settings panel. On phones and narrow
+  screens the panel opens as a bottom sheet and is closed by default; it also closes with a tap outside,
+  the Esc key, "New game" and "Undo". On wide screens it starts open.
+- The status line (whose turn, check, checkmate) now lives in the top bar and stays visible with the menu closed.
+- App version shown at the bottom of the menu.
+- This changelog, shipped with every web build (`CHANGELOG.md`).
+- Translation of the new menu button in all 13 languages.
+
+### Changed
+- In portrait orientation the camera widens automatically so the whole board is visible.
+- Release workflow: updated Android SDK setup action (v4) to fix the Android build, and an existing release
+  for a tag is now reused instead of causing an error.
+- Version bumped to 1.0.1.
+
+## [1.0.0]
+
+### Added
+- 3D board (Three.js) with procedural wood and marble textures and built-in Staunton-style pieces;
+  optional glTF piece set.
+- Full chess rules (chess.js): castling, en passant, promotion picker, draw detection, move list, undo,
+  last-move highlight.
+- Computer opponent (Stockfish WASM in a Web Worker) with adjustable strength; two-player mode on one screen.
+- Capture animations, camera presets, synthesised sound effects, saved settings.
+- 13 interface languages: English, German, Italian, Spanish, French, Portuguese, Dutch, Polish, Russian,
+  Turkish, Japanese, Chinese (Simplified), Korean.
+- PWA (installable, offline) and Tauri 2 packaging for Linux, Windows, macOS and Android with GitHub Actions
+  release builds.

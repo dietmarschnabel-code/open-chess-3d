@@ -19,6 +19,22 @@ const promoEl = $('promo');
 const langEl = $<HTMLSelectElement>('lang');
 for (const [code, name] of Object.entries(LANGUAGES)) langEl.add(new Option(name, code));
 
+// ---- Menu (three-dots button): panel is hidden by default on narrow / portrait screens ----
+const menuBtn = $('menuBtn');
+const panelEl = $('panel');
+const scrimEl = $('scrim');
+const narrow = window.matchMedia('(max-width: 700px)');
+function setMenu(open: boolean) {
+  panelEl.classList.toggle('closed', !open);
+  scrimEl.hidden = !open; // the scrim is only displayed on narrow screens (see CSS)
+  menuBtn.setAttribute('aria-expanded', String(open));
+}
+menuBtn.addEventListener('click', () => setMenu(panelEl.classList.contains('closed')));
+scrimEl.addEventListener('click', () => setMenu(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+setMenu(!narrow.matches);
+const closeMenuOnPhone = () => { if (narrow.matches) setMenu(false); };
+
 const game = new Chess();
 const board = new Board3D($('stage'), onSquare);
 const engine = new Engine();
@@ -180,8 +196,8 @@ promoEl.querySelectorAll<HTMLButtonElement>('button[data-p]').forEach((b) =>
   }),
 );
 $('promoCancel').addEventListener('click', closePromo);
-$('undo').addEventListener('click', undo);
-$('newgame').addEventListener('click', newGame);
+$('undo').addEventListener('click', () => { undo(); closeMenuOnPhone(); });
+$('newgame').addEventListener('click', () => { newGame(); closeMenuOnPhone(); });
 modeEl.addEventListener('change', newGame);
 colorEl.addEventListener('change', newGame);
 styleEl.addEventListener('change', () => board.setStyle(styleEl.value as 'wood' | 'marble' | 'flat'));
@@ -204,5 +220,6 @@ document.querySelectorAll<HTMLButtonElement>('button[data-v]').forEach((b) =>
 );
 
 loadSettings();
+$('version').textContent = 'Open Chess 3D v' + __APP_VERSION__;
 void engine.setSkill(Number(levelEl.value)).catch(() => {});
 void initPieces().then(newGame);

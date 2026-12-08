@@ -23,6 +23,7 @@ npm run build   # production build in dist/
 - Orbit camera: drag to rotate, scroll to zoom; one-click views (White, Black, Top, Side)
 - Captured pieces shrink and spin away; settings (mode, colour, strength, board, sound) are remembered
 - 13 interface languages (English, German, Italian, Spanish, French, Portuguese, Dutch, Polish, Russian, Turkish, Japanese, Chinese (Simplified), Korean); the browser language is used on first start and the choice is remembered
+- Menu behind a three-dots button (closed by default on phones); the status line stays visible in the top bar
 - Installable as a PWA (works offline once loaded) and packaged with Tauri for desktop and Android
 
 ## Using your own glTF pieces
@@ -33,6 +34,11 @@ piece to a sensible height, centres it on its square and recolours it for white 
 If the knight faces the wrong way, change `KNIGHT_YAW` in `src/pieces.ts`. Without the file the
 built-in pieces are used. Check the licence of any model you add (CC0 sets are the safest choice
 for an MIT project).
+
+## Changelog
+
+See `CHANGELOG.md` (also included in every web build and therefore in the apps). Bump the version in
+`package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` together when you release.
 
 ## Adding a language
 

@@ -118,6 +118,11 @@ export class Board3D {
     const { clientWidth: w, clientHeight: h } = this.container;
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
+    // In portrait, widen the vertical field of view so the full board width stays visible.
+    const base = (40 * Math.PI) / 180, minAspect = 1.15;
+    this.camera.fov = this.camera.aspect < minAspect
+      ? THREE.MathUtils.radToDeg(2 * Math.atan((Math.tan(base / 2) * minAspect) / this.camera.aspect))
+      : 40;
     this.camera.updateProjectionMatrix();
   }
 
