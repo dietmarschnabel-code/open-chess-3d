@@ -3,6 +3,17 @@
 All notable changes to Open Chess 3D are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.2]
+
+### Added
+- Optional board coordinates: a "Coordinates" checkbox in the menu shows the letters A-H and numbers 1-8
+  around the board. The labels face the camera, so they read correctly from the white side, the black side
+  and any rotated view. Off by default; the choice is remembered.
+- Translation of the new option in all 13 languages.
+
+### Changed
+- Version bumped to 1.0.2.
+
 ## [1.0.1]
 
 ### Added

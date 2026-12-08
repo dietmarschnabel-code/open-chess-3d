@@ -22,6 +22,7 @@ export class Board3D {
   private pieces = new Map<string, THREE.Object3D>();
   private markers: THREE.Object3D[] = [];
   private tweens: Tween[] = [];
+  private coordGroup = new THREE.Group();
   private fades: { obj: THREE.Object3D; t: number; delay: number }[] = [];
   private camTween: { from: THREE.Vector3; to: THREE.Vector3; t: number } | null = null;
   private raycaster = new THREE.Raycaster();
@@ -48,6 +49,7 @@ export class Board3D {
 
     this.buildBoard();
     this.setStyle('wood');
+    this.buildCoords();
     this.setSide('w');
     this.controls = new OrbitControls(this.camera, r.domElement);
     this.controls.enableDamping = true;
@@ -112,6 +114,42 @@ export class Board3D {
     const pos = { white: [0, 9, 10.5], black: [0, 9, -10.5], top: [0, 16, 2.5], side: [12, 4.5, 0] }[view];
     this.controls.target.set(0, 0, 0);
     this.camTween = { from: this.camera.position.clone(), to: new THREE.Vector3().fromArray(pos), t: 0 };
+  }
+
+  /** A-H and 1-8 labels on all four edges as billboards, so they read correctly from either side. */
+  private buildCoords() {
+    const label = (text: string) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d')!;
+      g.fillStyle = '#e6d5ae';
+      g.font = 'bold 88px Georgia, serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(text, 64, 70);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.SpriteMaterial({ map: tex, transparent: true });
+    };
+    const put = (mat: THREE.SpriteMaterial, x: number, z: number) => {
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(0.42, 0.42, 1);
+      sp.position.set(x, 0.08, z);
+      this.coordGroup.add(sp);
+    };
+    for (let i = 0; i < 8; i++) {
+      const file = label('ABCDEFGH'[i]), rank = label(String(i + 1));
+      for (const edge of [4.4, -4.4]) {
+        put(file, i - 3.5, edge);
+        put(rank, edge, 3.5 - i);
+      }
+    }
+    this.coordGroup.visible = false;
+    this.scene.add(this.coordGroup);
+  }
+
+  setCoordinates(show: boolean) {
+    this.coordGroup.visible = show;
   }
 
   private resize() {

@@ -17,6 +17,7 @@ const statusEl = $('status');
 const movesEl = $('moves');
 const promoEl = $('promo');
 const langEl = $<HTMLSelectElement>('lang');
+const coordsEl = $<HTMLInputElement>('coords');
 for (const [code, name] of Object.entries(LANGUAGES)) langEl.add(new Option(name, code));
 
 // ---- Menu (three-dots button): panel is hidden by default on narrow / portrait screens ----
@@ -55,6 +56,7 @@ function loadSettings() {
     setSelect(styleEl, s.style);
     if (typeof s.level === 'string' && Number(s.level) >= 0 && Number(s.level) <= 20) levelEl.value = s.level;
     if (typeof s.sound === 'boolean') soundEl.checked = s.sound;
+    if (typeof s.coords === 'boolean') coordsEl.checked = s.coords;
     if (typeof s.lang === 'string' && s.lang in LANGUAGES) lang = s.lang;
   } catch { /* ignore broken or unavailable storage */ }
   langEl.value = lang;
@@ -63,11 +65,12 @@ function loadSettings() {
   levelOut.textContent = levelEl.value;
   board.setStyle(styleEl.value as 'wood' | 'marble' | 'flat');
   sound.enabled = soundEl.checked;
+  board.setCoordinates(coordsEl.checked);
 }
 function saveSettings() {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      mode: modeEl.value, color: colorEl.value, style: styleEl.value, level: levelEl.value, sound: soundEl.checked, lang: langEl.value,
+      mode: modeEl.value, color: colorEl.value, style: styleEl.value, level: levelEl.value, sound: soundEl.checked, coords: coordsEl.checked, lang: langEl.value,
     }));
   } catch { /* ignore */ }
 }
@@ -202,6 +205,7 @@ modeEl.addEventListener('change', newGame);
 colorEl.addEventListener('change', newGame);
 styleEl.addEventListener('change', () => board.setStyle(styleEl.value as 'wood' | 'marble' | 'flat'));
 soundEl.addEventListener('change', () => (sound.enabled = soundEl.checked));
+coordsEl.addEventListener('change', () => board.setCoordinates(coordsEl.checked));
 levelEl.addEventListener('input', () => {
   levelOut.textContent = levelEl.value;
   void engine.setSkill(Number(levelEl.value)).catch(() => {});

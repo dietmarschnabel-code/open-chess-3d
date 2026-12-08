@@ -23,6 +23,7 @@ npm run build   # production build in dist/
 - Orbit camera: drag to rotate, scroll to zoom; one-click views (White, Black, Top, Side)
 - Captured pieces shrink and spin away; settings (mode, colour, strength, board, sound) are remembered
 - 13 interface languages (English, German, Italian, Spanish, French, Portuguese, Dutch, Polish, Russian, Turkish, Japanese, Chinese (Simplified), Korean); the browser language is used on first start and the choice is remembered
+- Optional board coordinates (A-H, 1-8)
 - Menu behind a three-dots button (closed by default on phones); the status line stays visible in the top bar
 - Installable as a PWA (works offline once loaded) and packaged with Tauri for desktop and Android
 

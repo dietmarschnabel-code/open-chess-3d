@@ -1,6 +1,6 @@
 [package]
 name = "open-chess-3d"
-version = "1.0.1"
+version = "1.0.2"
 description = "Open-source 3D chess"
 authors = ["Dietmar Schnabel"]
 license = "MIT"
