@@ -1,0 +1,163 @@
+// FICS (freechess.org) client. FICS speaks telnet over raw TCP, which browsers cannot open, so this only
+// works inside the Tauri apps (desktop and Android): src-tauri/src/lib.rs provides the socket and this file
+// implements the protocol (login, "style 12" boards, seeks, moves).
+export const isTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+
+export interface Style12 {
+  placement: string; // FEN piece placement
+  fen: string;
+  side: 'w' | 'b'; // side to move
+  relation: number; // 1 = I play and it is my move, -1 = I play and it is the opponent's move
+  gameNo: number;
+  white: string;
+  black: string;
+  whiteTime: number; // seconds
+  blackTime: number;
+}
+
+export function parseStyle12(line: string): Style12 | null {
+  const f = line.trim().split(/\s+/);
+  if (f[0] !== '<12>' || f.length < 27) return null;
+  const rows = f.slice(1, 9);
+  if (rows.some((r) => r.length !== 8)) return null;
+  const placement = rows.map((r) => r.replace(/-+/g, (m) => String(m.length))).join('/');
+  const side = f[9] === 'W' ? 'w' : 'b';
+  const castling = (f[11] === '1' ? 'K' : '') + (f[12] === '1' ? 'Q' : '') + (f[13] === '1' ? 'k' : '') + (f[14] === '1' ? 'q' : '') || '-';
+  return {
+    placement,
+    fen: `${placement} ${side} ${castling} - 0 ${Math.max(1, Number(f[26]) || 1)}`,
+    side,
+    relation: Number(f[19]),
+    gameNo: Number(f[16]),
+    white: f[17],
+    black: f[18],
+    whiteTime: Number(f[24]),
+    blackTime: Number(f[25]),
+  };
+}
+
+export type FicsStatus = 'connecting' | 'connected' | 'seeking' | 'closed' | 'failed' | 'loginFailed';
+
+export interface FicsHandlers {
+  status: (kind: FicsStatus, name?: string) => void;
+  position: (s: Style12) => void;
+  gameStart: (white: string, black: string) => void;
+  gameEnd: (text: string) => void;
+  notice: (text: string) => void;
+  closed: () => void;
+}
+
+export class FicsClient {
+  name = '';
+  private buf = '';
+  private ready = false;
+  private user = '';
+  private pass = '';
+  private unlisten: Array<() => void> = [];
+  private core!: typeof import('@tauri-apps/api/core');
+
+  constructor(private h: FicsHandlers) {}
+
+  async connect(user: string, pass: string) {
+    this.user = user.trim();
+    this.pass = pass;
+    this.buf = '';
+    this.ready = false;
+    this.name = '';
+    this.core = await import('@tauri-apps/api/core');
+    const ev = await import('@tauri-apps/api/event');
+    this.unlisten.push(await ev.listen<string>('fics-data', (e) => this.onData(e.payload)));
+    this.unlisten.push(
+      await ev.listen('fics-closed', () => {
+        if (this.ready) this.h.status('closed');
+        this.cleanup();
+        this.h.closed();
+      }),
+    );
+    this.h.status('connecting');
+    try {
+      await this.core.invoke('fics_connect', { host: 'freechess.org', port: 5000 });
+    } catch {
+      this.cleanup();
+      this.h.status('failed');
+      this.h.closed();
+    }
+  }
+
+  private cleanup() {
+    this.unlisten.forEach((u) => u());
+    this.unlisten = [];
+  }
+
+  private send(line: string) {
+    void this.core.invoke('fics_send', { line }).catch(() => {});
+  }
+
+  // ---- incoming data ----
+  private onData(chunk: string) {
+    this.buf += chunk;
+    const parts = this.buf.split('\n');
+    this.buf = parts.pop() ?? ''; // incomplete tail: may be a prompt
+    for (const raw of parts) this.line(raw.replace(/^(fics% )+/, '').trim());
+    this.prompt();
+  }
+
+  private prompt() {
+    const tail = this.buf;
+    if (/login: $/.test(tail)) {
+      this.buf = '';
+      this.send(this.user || 'guest');
+    } else if (/password: $/.test(tail)) {
+      this.buf = '';
+      this.send(this.pass);
+    } else if (/Press return to enter the server as "[^"]*":\s*$/.test(tail)) {
+      this.buf = '';
+      this.send('');
+    } else if (/fics% $/.test(tail)) {
+      this.buf = '';
+      this.onReady();
+    }
+  }
+
+  private onReady() {
+    if (this.ready) return;
+    this.ready = true;
+    for (const c of ['set style 12', 'set shout 0', 'set cshout 0', 'set seek 0', 'set gin 0', 'set pin 0', 'set interface Open Chess 3D']) {
+      this.send(c);
+    }
+    this.h.status('connected', this.name || this.user || 'guest');
+  }
+
+  private line(l: string) {
+    if (!l) return;
+    let m: RegExpMatchArray | null;
+    if ((m = l.match(/Starting FICS session as (\w+)/))) { this.name = m[1]; return; }
+    if (/Invalid password/i.test(l)) { this.h.status('loginFailed'); this.disconnect(); return; }
+    if (l.startsWith('<12>')) {
+      const s = parseStyle12(l);
+      if (s && Math.abs(s.relation) === 1) this.h.position(s);
+      return;
+    }
+    if ((m = l.match(/^\{Game \d+ \((\S+) vs\. (\S+)\) Creating/))) { this.h.gameStart(m[1], m[2]); return; }
+    if ((m = l.match(/^\{Game \d+ \(.*?\) (.*)\} (1-0|0-1|1\/2-1\/2|\*)/))) { this.h.gameEnd(`${m[1]}. ${m[2]}`); return; }
+    if (/offers you a draw|requests to abort|declines|rejects/i.test(l)) this.h.notice(l);
+  }
+
+  // ---- commands ----
+  seek(minutes: number, increment: number, rated: boolean) {
+    const mins = Math.min(180, Math.max(1, Math.round(minutes) || 10));
+    const inc = Math.min(60, Math.max(0, Math.round(increment) || 0));
+    this.send(`seek ${mins} ${inc} ${rated && this.user ? 'r' : 'u'}`); // guests can only play unrated games
+    this.h.status('seeking');
+  }
+  sendMove(san: string) { this.send(`move ${san}`); }
+  resign() { this.send('resign'); }
+  draw() { this.send('draw'); }
+
+  disconnect() {
+    this.send('quit');
+    void this.core.invoke('fics_disconnect').catch(() => {});
+    this.cleanup();
+    this.h.closed();
+  }
+}

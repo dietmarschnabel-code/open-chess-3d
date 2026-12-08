@@ -26,7 +26,7 @@ export default defineConfig({
     VitePWA({
       disable: tauri,
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['openchess3d.svg'],
       manifest: {
         name: 'Open Chess 3D',
         short_name: 'Chess 3D',
@@ -35,9 +35,9 @@ export default defineConfig({
         background_color: '#1b1d22',
         display: 'standalone',
         icons: [
-          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/openchess3d-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/openchess3d-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/openchess3d-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

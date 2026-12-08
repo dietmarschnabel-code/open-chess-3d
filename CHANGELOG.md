@@ -3,11 +3,49 @@
 All notable changes to Open Chess 3D are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.0]
 
 ### Added
+- Online play on Lichess (lichess.org) via the Board API, in the browser, desktop and Android apps: connect
+  with a personal API token (scope "Play games with the board API", created at
+  lichess.org/account/oauth/token), "Find opponent" with time and increment (rated or casual), live clocks,
+  animated moves, resign (or abort in the first moves), offer/accept draw, resuming a game that is already
+  running. Lichess only allows rapid and slower games for apps (estimated duration of at least 8 minutes,
+  for example 10+0), and engine assistance is forbidden; the app offers none during online games.
+- Optional "Remember token on this device" (stored unencrypted in the app's local storage, off by default).
+- Interface texts for Lichess in German, Italian, Spanish and French (other languages show English).
+
+### Changed
+- The online panel is shared by Lichess and FICS (connect, time control, rated, find opponent, resign, draw).
+
+## [1.1.0]
+
+### Added
+- Online play on the Free Internet Chess Server (FICS, freechess.org) in the desktop and Android apps:
+  guest or registered login, "Find opponent" with time and increment (rated games for registered users),
+  resign, offer/accept draw, live clocks, animated server moves. FICS uses an unencrypted telnet connection
+  over a raw TCP socket, so this mode is not available in the browser/PWA version, and the password is sent
+  unencrypted (use a throwaway password). The password is never saved.
+- Interface texts for online play in German, Italian, Spanish and French (other languages show English).
+
+## [1.0.3]
+
+### Added
+- Adjustable piece colours: two sliders in the menu set the tone of the white and the black pieces along a
+  path from white through pale yellow, ivory and gold to brown and black, with a colour swatch next to each
+  slider and a button to reset. Black can never become lighter than white: the sliders keep a minimum gap
+  and the other slider gives way. The setting is remembered and translated in all 13 languages.
 - Screenshots in the README, generated from the real app with `npm run screenshot` (or the "Screenshots"
   GitHub workflow). Opening the app with `?demo` plays a short scripted opening for this purpose.
+
+### Changed
+- Better visibility of the white pieces: they now default to a soft pale yellow instead of near white, and
+  the light squares (wood, marble and plain) are slightly darker, so the pieces stand out from the board.
+- Everything now uses the lowercase name `openchess3d`: product name, binary, Rust crate, npm package, icon
+  files and release asset names. This makes the application icon display correctly on Linux, where the
+  desktop file, icon and window class must share one name. The menu label stays "Open Chess 3D" through a
+  custom desktop template (`src-tauri/linux/openchess3d.desktop`) that also sets `StartupWMClass`.
+  If an older package named `open-chess-3d` is installed, remove it before installing the new one.
 
 ### Fixed
 - `npm run screenshot` timing out: the demo now stops continuous rendering after the last move, and the

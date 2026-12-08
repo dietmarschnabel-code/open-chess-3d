@@ -1,6 +1,6 @@
 {
-  "name": "open-chess-3d",
-  "version": "1.0.2",
+  "name": "openchess3d",
+  "version": "1.2.0",
   "description": "Open-source 3D chess in the browser: play against Stockfish (and, later, other people online).",
   "license": "MIT",
   "author": "Dietmar Schnabel <dietmar.schnabel<at>gmail.com>",
@@ -14,6 +14,7 @@
     "screenshot": "node scripts/screenshot.mjs"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.0.0",
     "chess.js": "^1.0.0",
     "three": "^0.170.0"
   },

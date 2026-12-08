@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Color, PieceSymbol } from 'chess.js';
+import { toneRgb, DEFAULT_WHITE, DEFAULT_BLACK } from './tone';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 // Lathe profiles: [radius, height] pairs, bottom to top (Staunton-inspired, procedural).
@@ -12,12 +13,23 @@ const PROFILES: Record<string, [number, number][]> = {
   n: [[0,0],[.38,0],[.4,.06],[.3,.14],[.24,.25],[0,.27]],
 };
 
+function toneColor(tone: number) {
+  const [r, g, b] = toneRgb(tone);
+  return new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+}
+
+/** Live update: all pieces share one material per side, so no rebuild is needed. */
+export function setPieceColors(whiteTone: number, blackTone: number) {
+  material('w').color.copy(toneColor(whiteTone));
+  material('b').color.copy(toneColor(blackTone));
+}
+
 const materials = new Map<Color, THREE.MeshPhysicalMaterial>();
 function material(color: Color) {
   let m = materials.get(color);
   if (!m) {
     m = new THREE.MeshPhysicalMaterial({
-      color: color === 'w' ? 0xf1e8d4 : 0x2a2b31,
+      color: toneColor(color === 'w' ? DEFAULT_WHITE : DEFAULT_BLACK),
       roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.25,
     });
     materials.set(color, m);

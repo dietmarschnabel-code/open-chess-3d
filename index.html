@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#1b1d22" />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="icon" href="/openchess3d.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/openchess3d-192.png" />
     <title>Open Chess 3D</title>
   </head>
   <body>
@@ -28,8 +28,39 @@
         <select id="mode">
           <option value="cpu" data-i18n="modeCpu">Play the computer</option>
           <option value="local" data-i18n="modeLocal">Two players, one screen</option>
+          <option value="lichess" data-i18n="modeLichess">Play online (Lichess)</option>
+          <option value="fics" data-i18n="modeFics">Play online (FICS)</option>
         </select>
       </label>
+      <div id="online" class="fics" hidden>
+        <div id="ficsLogin" class="fics">
+          <label><span data-i18n="ficsUser">FICS username (empty = guest)</span>
+            <input id="ficsUser" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="17" />
+          </label>
+          <label><span data-i18n="ficsPassword">Password (sent unencrypted)</span>
+            <input id="ficsPass" type="password" autocomplete="off" />
+          </label>
+        </div>
+        <div id="lichessLogin" class="fics" hidden>
+          <label><span data-i18n="lichessToken">Lichess API token</span>
+            <input id="lichessToken" type="password" autocomplete="off" spellcheck="false" />
+          </label>
+          <label class="inline"><input id="lichessRemember" type="checkbox" /> <span data-i18n="lichessRemember">Remember token on this device</span></label>
+          <p class="hint"><span data-i18n="lichessHint">Create a personal token at lichess.org/account/oauth/token with the permission "Play games with the board API".</span>
+            <a href="https://lichess.org/account/oauth/token/create?scopes[]=board:play&amp;description=Open+Chess+3D" target="_blank" rel="noopener noreferrer" data-i18n="lichessGetToken">Create token</a></p>
+        </div>
+        <button id="onlineConnect">Connect</button>
+        <div class="row">
+          <label><span data-i18n="ficsMinutes">Minutes</span><input id="onlineMin" type="number" min="1" max="180" value="10" /></label>
+          <label><span data-i18n="ficsIncrement">Increment (s)</span><input id="onlineInc" type="number" min="0" max="60" value="0" /></label>
+        </div>
+        <label class="inline"><input id="onlineRated" type="checkbox" /> <span data-i18n="ficsRated">Rated game</span></label>
+        <button id="onlineSeek" data-i18n="ficsSeek">Find opponent</button>
+        <div class="row">
+          <button id="onlineResign" class="secondary" data-i18n="resign">Resign</button>
+          <button id="onlineDraw" class="secondary" data-i18n="offerDraw">Offer / accept draw</button>
+        </div>
+      </div>
       <label><span data-i18n="color">Your colour</span>
         <select id="color">
           <option value="w" data-i18n="white">White</option>
@@ -46,6 +77,13 @@
           <option value="flat" data-i18n="plain">Plain</option>
         </select>
       </label>
+      <label><span><span data-i18n="whiteTone">White pieces</span><span class="swatch" id="whiteSwatch"></span></span>
+        <input id="whiteTone" type="range" min="0" max="90" value="25" />
+      </label>
+      <label><span><span data-i18n="blackTone">Black pieces</span><span class="swatch" id="blackSwatch"></span></span>
+        <input id="blackTone" type="range" min="10" max="100" value="96" />
+      </label>
+      <button id="toneReset" class="secondary" data-i18n="toneReset">Reset piece colours</button>
       <label class="inline"><input id="sound" type="checkbox" checked /> <span data-i18n="sound">Sound</span></label>
       <label class="inline"><input id="coords" type="checkbox" /> <span data-i18n="coords">Coordinates</span></label>
       <div class="views" role="group" data-i18n-aria="camera" aria-label="Camera view">

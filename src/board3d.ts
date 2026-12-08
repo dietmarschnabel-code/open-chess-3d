@@ -100,7 +100,7 @@ export class Board3D {
     const make = (light: boolean) =>
       Array.from({ length: 4 }, (_, i) =>
         new THREE.MeshStandardMaterial({
-          color: style === 'flat' ? (light ? 0xe6d5ae : 0x7a5230) : 0xffffff,
+          color: style === 'flat' ? (light ? 0xd8c096 : 0x7a5230) : 0xffffff,
           map: style === 'flat' ? null : makeBoardTexture(style, light, i),
           roughness: style === 'marble' ? 0.25 : 0.5,
         }),

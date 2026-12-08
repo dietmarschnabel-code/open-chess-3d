@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    open_chess_3d_lib::run()
+    openchess3d_lib::run()
 }
