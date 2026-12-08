@@ -2,6 +2,10 @@
 
 Open-source 3D chess in the browser. Play against Stockfish, with online play against other people planned.
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="Open Chess 3D: wooden 3D board with Staunton-style pieces, move list and menu" width="900">
+</p>
+
 Author: Dietmar Schnabel (`dietmar.schnabel<at>gmail.com`)
 License: MIT (see `LICENSE`)
 
@@ -35,6 +39,22 @@ piece to a sensible height, centres it on its square and recolours it for white 
 If the knight faces the wrong way, change `KNIGHT_YAW` in `src/pieces.ts`. Without the file the
 built-in pieces are used. Check the licence of any model you add (CC0 sets are the safest choice
 for an MIT project).
+
+## Screenshots
+
+The images in `docs/` are generated from the real app (headless Chromium, a scripted opening in `?demo` mode):
+
+```bash
+npm install
+npx playwright install chromium
+npm run screenshot        # writes docs/screenshot.png (desktop) and docs/screenshot-mobile.png (phone)
+```
+
+Or run the **Screenshots** workflow on GitHub (Actions tab), which commits the updated images.
+
+<p align="center">
+  <img src="docs/screenshot-mobile.png" alt="Open Chess 3D on a phone in portrait mode" width="260">
+</p>
 
 ## Changelog
 

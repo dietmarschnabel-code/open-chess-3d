@@ -3,6 +3,17 @@
 All notable changes to Open Chess 3D are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Screenshots in the README, generated from the real app with `npm run screenshot` (or the "Screenshots"
+  GitHub workflow). Opening the app with `?demo` plays a short scripted opening for this purpose.
+
+### Fixed
+- `npm run screenshot` timing out: the demo now stops continuous rendering after the last move, and the
+  script allows more time. `SCREENSHOT_GPU=1` uses the real GPU instead of software rendering.
+- Build warning about large chunks: Three.js is now a separate chunk and the limit is raised.
+
 ## [1.0.2]
 
 ### Added

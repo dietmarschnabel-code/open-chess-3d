@@ -9,6 +9,10 @@ const tauri = !!process.env.TAURI_ENV_PLATFORM;
 
 export default defineConfig({
   clearScreen: false,
+  build: {
+    chunkSizeWarningLimit: 1000, // Three.js alone is ~700 kB minified
+    rollupOptions: { output: { manualChunks: { three: ['three'] } } },
+  },
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   server: { port: 5173, strictPort: true, host: process.env.TAURI_DEV_HOST || false },
   plugins: [

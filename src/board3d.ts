@@ -16,7 +16,10 @@ export function squarePos(sq: string): THREE.Vector3 {
 export class Board3D {
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-  private renderer = new THREE.WebGLRenderer({ antialias: true });
+  private renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    preserveDrawingBuffer: new URLSearchParams(location.search).has('demo'), // keeps the last frame for screenshots
+  });
   private controls: OrbitControls;
   private squares = new Map<string, THREE.Mesh>();
   private pieces = new Map<string, THREE.Object3D>();
@@ -277,6 +280,12 @@ export class Board3D {
         this.markers.push(dot);
       }
     }
+  }
+
+  /** Renders one last frame and stops the render loop (used for screenshots). */
+  freeze() {
+    this.frame();
+    this.renderer.setAnimationLoop(null);
   }
 
   // ---- Render loop -------------------------------------------------------

@@ -226,4 +226,25 @@ document.querySelectorAll<HTMLButtonElement>('button[data-v]').forEach((b) =>
 loadSettings();
 $('version').textContent = 'Open Chess 3D v' + __APP_VERSION__;
 void engine.setSkill(Number(levelEl.value)).catch(() => {});
-void initPieces().then(newGame);
+// "?demo" plays a short scripted opening; used by `npm run screenshot` for the README images.
+async function runDemo() {
+  sound.enabled = false;
+  modeEl.value = 'local';
+  coordsEl.checked = true;
+  board.setCoordinates(true);
+  newGame();
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  for (const san of ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6', 'd4', 'exd4']) {
+    await sleep(450);
+    const m = game.moves({ verbose: true }).find((x) => x.san === san);
+    if (m) play(m.from, m.to);
+  }
+  await sleep(1500); // let the last animation finish
+  board.freeze(); // stop continuous rendering so a screenshot can be taken even with software WebGL
+  (window as unknown as { __demoDone?: boolean }).__demoDone = true;
+}
+
+void initPieces().then(() => {
+  newGame();
+  if (new URLSearchParams(location.search).has('demo')) void runDemo();
+});
