@@ -3,6 +3,11 @@
 All notable changes to Open Chess 3D are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.0]
+
+### Changed
+- Version bumped to 1.3.0 (1.2.0 has already been released). Changes made after 1.2.0 are listed here.
+
 ## [1.2.0]
 
 ### Added
