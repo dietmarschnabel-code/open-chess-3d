@@ -63,7 +63,7 @@ jobs:
             libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
       - run: npm install
       - name: Generate platform icons
-        run: npx tauri icon public/icons/icon-1024.png
+        run: npx tauri icon public/icons/openchess3d-1024.png
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -106,7 +106,7 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
       - run: npm install
-      - run: npx tauri icon public/icons/icon-1024.png
+      - run: npx tauri icon public/icons/openchess3d-1024.png
       - name: Initialise Android project
         run: npx tauri android init
       - name: Build APK and AAB
@@ -137,7 +137,7 @@ jobs:
           fi
           find src-tauri/gen/android -name '*.aab' -exec cp {} out/ \;
           for f in out/*; do
-            n="open-chess-3d-${TAG}-android-$(basename "$f")"
+            n="openchess3d-${TAG}-android-$(basename "$f")"
             gh api --method POST \
               "https://uploads.github.com/repos/${{ github.repository }}/releases/${{ needs.create-release.outputs.release_id }}/assets?name=$n" \
               -H "Content-Type: application/octet-stream" --input "$f"
@@ -158,7 +158,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.create-release.outputs.tag }}
         run: |
-          (cd dist && zip -qr "../open-chess-3d-${TAG}-web.zip" .)
+          (cd dist && zip -qr "../openchess3d-${TAG}-web.zip" .)
           gh api --method POST \
-            "https://uploads.github.com/repos/${{ github.repository }}/releases/${{ needs.create-release.outputs.release_id }}/assets?name=open-chess-3d-${TAG}-web.zip" \
-            -H "Content-Type: application/octet-stream" --input "open-chess-3d-${TAG}-web.zip"
+            "https://uploads.github.com/repos/${{ github.repository }}/releases/${{ needs.create-release.outputs.release_id }}/assets?name=openchess3d-${TAG}-web.zip" \
+            -H "Content-Type: application/octet-stream" --input "openchess3d-${TAG}-web.zip"

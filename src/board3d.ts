@@ -16,12 +16,16 @@ export function squarePos(sq: string): THREE.Vector3 {
 export class Board3D {
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-  private renderer = new THREE.WebGLRenderer({ antialias: true });
+  private renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    preserveDrawingBuffer: new URLSearchParams(location.search).has('demo'), // keeps the last frame for screenshots
+  });
   private controls: OrbitControls;
   private squares = new Map<string, THREE.Mesh>();
   private pieces = new Map<string, THREE.Object3D>();
   private markers: THREE.Object3D[] = [];
   private tweens: Tween[] = [];
+  private coordGroup = new THREE.Group();
   private fades: { obj: THREE.Object3D; t: number; delay: number }[] = [];
   private camTween: { from: THREE.Vector3; to: THREE.Vector3; t: number } | null = null;
   private raycaster = new THREE.Raycaster();
@@ -48,6 +52,7 @@ export class Board3D {
 
     this.buildBoard();
     this.setStyle('wood');
+    this.buildCoords();
     this.setSide('w');
     this.controls = new OrbitControls(this.camera, r.domElement);
     this.controls.enableDamping = true;
@@ -95,7 +100,7 @@ export class Board3D {
     const make = (light: boolean) =>
       Array.from({ length: 4 }, (_, i) =>
         new THREE.MeshStandardMaterial({
-          color: style === 'flat' ? (light ? 0xe6d5ae : 0x7a5230) : 0xffffff,
+          color: style === 'flat' ? (light ? 0xd8c096 : 0x7a5230) : 0xffffff,
           map: style === 'flat' ? null : makeBoardTexture(style, light, i),
           roughness: style === 'marble' ? 0.25 : 0.5,
         }),
@@ -114,10 +119,51 @@ export class Board3D {
     this.camTween = { from: this.camera.position.clone(), to: new THREE.Vector3().fromArray(pos), t: 0 };
   }
 
+  /** A-H and 1-8 labels on all four edges as billboards, so they read correctly from either side. */
+  private buildCoords() {
+    const label = (text: string) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d')!;
+      g.fillStyle = '#e6d5ae';
+      g.font = 'bold 88px Georgia, serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(text, 64, 70);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.SpriteMaterial({ map: tex, transparent: true });
+    };
+    const put = (mat: THREE.SpriteMaterial, x: number, z: number) => {
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(0.42, 0.42, 1);
+      sp.position.set(x, 0.08, z);
+      this.coordGroup.add(sp);
+    };
+    for (let i = 0; i < 8; i++) {
+      const file = label('ABCDEFGH'[i]), rank = label(String(i + 1));
+      for (const edge of [4.4, -4.4]) {
+        put(file, i - 3.5, edge);
+        put(rank, edge, 3.5 - i);
+      }
+    }
+    this.coordGroup.visible = false;
+    this.scene.add(this.coordGroup);
+  }
+
+  setCoordinates(show: boolean) {
+    this.coordGroup.visible = show;
+  }
+
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.container;
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
+    // In portrait, widen the vertical field of view so the full board width stays visible.
+    const base = (40 * Math.PI) / 180, minAspect = 1.15;
+    this.camera.fov = this.camera.aspect < minAspect
+      ? THREE.MathUtils.radToDeg(2 * Math.atan((Math.tan(base / 2) * minAspect) / this.camera.aspect))
+      : 40;
     this.camera.updateProjectionMatrix();
   }
 
@@ -234,6 +280,12 @@ export class Board3D {
         this.markers.push(dot);
       }
     }
+  }
+
+  /** Renders one last frame and stops the render loop (used for screenshots). */
+  freeze() {
+    this.frame();
+    this.renderer.setAnimationLoop(null);
   }
 
   // ---- Render loop -------------------------------------------------------

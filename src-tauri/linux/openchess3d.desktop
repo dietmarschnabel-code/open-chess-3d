@@ -1,0 +1,14 @@
+[Desktop Entry]
+Categories={{categories}}
+{{#if comment}}
+Comment={{comment}}
+{{/if}}
+Exec={{exec}}
+Icon={{icon}}
+Name=Open Chess 3D
+Terminal=false
+Type=Application
+StartupWMClass=openchess3d
+{{#if mime_type}}
+MimeType={{mime_type}}
+{{/if}}

@@ -14,7 +14,7 @@ export function makeBoardTexture(kind: 'wood' | 'marble', light: boolean, seed: 
   const g = c.getContext('2d')!;
   const r = rng(seed + (light ? 11 : 97));
 
-  g.fillStyle = kind === 'wood' ? (light ? '#e0c48f' : '#7b4f2c') : light ? '#ece9e2' : '#4d5a57';
+  g.fillStyle = kind === 'wood' ? (light ? '#d5b37a' : '#7b4f2c') : light ? '#e3dfd5' : '#4d5a57';
   g.fillRect(0, 0, N, N);
 
   if (kind === 'wood') {

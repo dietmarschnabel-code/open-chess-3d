@@ -2,9 +2,12 @@ import './style.css';
 import { Chess, type Color } from 'chess.js';
 import { Board3D } from './board3d';
 import { Engine } from './engine';
-import { initPieces } from './pieces';
+import { initPieces, setPieceColors } from './pieces';
+import { DEFAULT_WHITE, DEFAULT_BLACK, constrain, cssColor } from './tone';
 import { sound } from './sound';
-import { LANGUAGES, type Lang, t, setLanguage, detectLanguage, applyTranslations, localizeSan } from './i18n';
+import { FicsClient, isTauri, type Style12 } from './fics';
+import { LichessClient, type LichessGameInfo, type LichessState } from './lichess';
+import { LANGUAGES, type Lang, t, tf, setLanguage, detectLanguage, applyTranslations, localizeSan } from './i18n';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const modeEl = $<HTMLSelectElement>('mode');
@@ -17,13 +20,42 @@ const statusEl = $('status');
 const movesEl = $('moves');
 const promoEl = $('promo');
 const langEl = $<HTMLSelectElement>('lang');
+const coordsEl = $<HTMLInputElement>('coords');
+const whiteToneEl = $<HTMLInputElement>('whiteTone');
+const blackToneEl = $<HTMLInputElement>('blackTone');
 for (const [code, name] of Object.entries(LANGUAGES)) langEl.add(new Option(name, code));
+
+// ---- Menu (three-dots button): panel is hidden by default on narrow / portrait screens ----
+const menuBtn = $('menuBtn');
+const panelEl = $('panel');
+const scrimEl = $('scrim');
+const narrow = window.matchMedia('(max-width: 700px)');
+function setMenu(open: boolean) {
+  panelEl.classList.toggle('closed', !open);
+  scrimEl.hidden = !open; // the scrim is only displayed on narrow screens (see CSS)
+  menuBtn.setAttribute('aria-expanded', String(open));
+}
+menuBtn.addEventListener('click', () => setMenu(panelEl.classList.contains('closed')));
+scrimEl.addEventListener('click', () => setMenu(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+setMenu(!narrow.matches);
+const closeMenuOnPhone = () => { if (narrow.matches) setMenu(false); };
 
 const game = new Chess();
 const board = new Board3D($('stage'), onSquare);
 const engine = new Engine();
 let engineOk = true;
 engine.ready.catch((e) => { engineOk = false; console.error(e); statusEl.textContent = t('engineMissing'); });
+
+// ---- Piece colours: black may never become lighter than white (see tone.ts) ----
+function applyTones(moved: 'w' | 'b' | null) {
+  const [w, b] = constrain(Number(whiteToneEl.value), Number(blackToneEl.value), moved);
+  whiteToneEl.value = String(w);
+  blackToneEl.value = String(b);
+  $('whiteSwatch').style.background = cssColor(w);
+  $('blackSwatch').style.background = cssColor(b);
+  setPieceColors(w, b);
+}
 
 // ---- Saved settings (localStorage) ----
 const SETTINGS_KEY = 'open-chess-3d.settings';
@@ -39,6 +71,11 @@ function loadSettings() {
     setSelect(styleEl, s.style);
     if (typeof s.level === 'string' && Number(s.level) >= 0 && Number(s.level) <= 20) levelEl.value = s.level;
     if (typeof s.sound === 'boolean') soundEl.checked = s.sound;
+    if (typeof s.coords === 'boolean') coordsEl.checked = s.coords;
+    if (typeof s.whiteTone === 'number') whiteToneEl.value = String(s.whiteTone);
+    if (typeof s.blackTone === 'number') blackToneEl.value = String(s.blackTone);
+    if (typeof s.ficsUser === 'string') ficsUserEl.value = s.ficsUser.slice(0, 17);
+    if (typeof s.lichessToken === 'string' && s.lichessToken) { lichessTokenEl.value = s.lichessToken; lichessRememberEl.checked = true; }
     if (typeof s.lang === 'string' && s.lang in LANGUAGES) lang = s.lang;
   } catch { /* ignore broken or unavailable storage */ }
   langEl.value = lang;
@@ -47,11 +84,15 @@ function loadSettings() {
   levelOut.textContent = levelEl.value;
   board.setStyle(styleEl.value as 'wood' | 'marble' | 'flat');
   sound.enabled = soundEl.checked;
+  board.setCoordinates(coordsEl.checked);
+  applyTones(null);
 }
 function saveSettings() {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      mode: modeEl.value, color: colorEl.value, style: styleEl.value, level: levelEl.value, sound: soundEl.checked, lang: langEl.value,
+      mode: modeEl.value, color: colorEl.value, style: styleEl.value, level: levelEl.value, sound: soundEl.checked, coords: coordsEl.checked, lang: langEl.value,
+      whiteTone: Number(whiteToneEl.value), blackTone: Number(blackToneEl.value), ficsUser: ficsUserEl.value, // never the FICS password
+      lichessToken: lichessRememberEl.checked ? lichessTokenEl.value : '', // only if the user ticked "remember"
     }));
   } catch { /* ignore */ }
 }
@@ -63,14 +104,241 @@ let pending: { from: string; to: string } | null = null;
 
 const vsComputer = () => modeEl.value === 'cpu';
 const humanColor = (): Color => colorEl.value as Color;
-const isHumanTurn = () => !vsComputer() || game.turn() === humanColor();
+const isHumanTurn = () => (isOnline() ? onlinePlaying && game.turn() === onlineColor : !vsComputer() || game.turn() === humanColor());
 const lastMove = () => {
   const h = game.history({ verbose: true });
   return h.length ? h[h.length - 1] : null;
 };
 const engineToMove = () => vsComputer() && !game.isGameOver() && game.turn() !== humanColor();
 
+// ---- Online play: Lichess (browser, desktop, Android) and FICS (Tauri apps only) ----
+const onlineEl = $('online');
+const ficsLoginEl = $('ficsLogin');
+const lichessLoginEl = $('lichessLogin');
+const ficsUserEl = $<HTMLInputElement>('ficsUser');
+const ficsPassEl = $<HTMLInputElement>('ficsPass');
+const lichessTokenEl = $<HTMLInputElement>('lichessToken');
+const lichessRememberEl = $<HTMLInputElement>('lichessRemember');
+const onlineConnectBtn = $<HTMLButtonElement>('onlineConnect');
+const onlineSeekBtn = $<HTMLButtonElement>('onlineSeek');
+const onlineResignBtn = $<HTMLButtonElement>('onlineResign');
+const onlineDrawBtn = $<HTMLButtonElement>('onlineDraw');
+const onlineRatedEl = $<HTMLInputElement>('onlineRated');
+const onlineMinEl = $<HTMLInputElement>('onlineMin');
+const onlineIncEl = $<HTMLInputElement>('onlineInc');
+let fics: FicsClient | null = null;
+let lichess: LichessClient | null = null;
+let onlineColor: Color | null = null;
+let onlinePlaying = false;
+let ficsGameNo = -1;
+let lichessInitialFen = 'startpos';
+let clocks = { w: 0, b: 0, at: 0, turn: 'w' as Color };
+
+function isFics() { return modeEl.value === 'fics'; }
+function isLichess() { return modeEl.value === 'lichess'; }
+function isOnline() { return isFics() || isLichess(); }
+const isConnected = () => !!(fics || lichess);
+
+const fmtClock = (sec: number) => {
+  const s = Math.max(0, Math.floor(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+function clockText() {
+  const el = (Date.now() - clocks.at) / 1000;
+  return `♔ ${fmtClock(clocks.w - (clocks.turn === 'w' ? el : 0))}  ♚ ${fmtClock(clocks.b - (clocks.turn === 'b' ? el : 0))}`;
+}
+setInterval(() => { if (isOnline() && onlinePlaying) updateStatus(); }, 1000);
+
+function updateOnlineUi() {
+  const on = isOnline();
+  onlineEl.hidden = !on;
+  ficsLoginEl.hidden = !isFics();
+  lichessLoginEl.hidden = !isLichess();
+  colorEl.closest('label')!.hidden = on;
+  levelEl.closest('label')!.hidden = on;
+  ($('newgame') as HTMLButtonElement).disabled = on;
+  ($('undo') as HTMLButtonElement).disabled = on;
+  onlineConnectBtn.textContent = t(isConnected() ? 'ficsDisconnect' : 'ficsConnect');
+  onlineSeekBtn.disabled = !isConnected() || onlinePlaying;
+  onlineResignBtn.disabled = !onlinePlaying;
+  onlineDrawBtn.disabled = !onlinePlaying;
+  onlineRatedEl.disabled = isFics() ? !ficsUserEl.value.trim() : false; // FICS guests cannot play rated games
+}
+
+function onlineStop() {
+  const f = fics, l = lichess;
+  fics = null;
+  lichess = null;
+  f?.disconnect();
+  l?.disconnect();
+  onlinePlaying = false;
+  ficsGameNo = -1;
+}
+
+/** Plays a move reported by the server (animated, with sound). */
+function applyServerMove(from: string, to: string, promotion?: string) {
+  const mv = game.move({ from, to, promotion });
+  board.applyMove(mv);
+  board.setLastMove(mv);
+  sound.play(game.isCheckmate() || game.isDraw() ? 'end' : game.inCheck() ? 'check' : /[ce]/.test(mv.flags) ? 'capture' : 'move');
+}
+
+function startOnlineGame(color: Color, fen?: string) {
+  onlineColor = color;
+  onlinePlaying = true;
+  if (fen && fen !== 'startpos') game.load(fen);
+  else game.reset();
+  selected = null;
+  board.setPosition(game.fen());
+  board.setLastMove(null);
+  board.setSide(color);
+}
+
+// ---- FICS ----
+function onFicsPosition(s: Style12) {
+  const mine: Color = (s.relation === 1) === (s.side === 'w') ? 'w' : 'b';
+  const fresh = s.gameNo !== ficsGameNo;
+  ficsGameNo = s.gameNo;
+  onlineColor = mine;
+  onlinePlaying = true;
+  clocks = { w: s.whiteTime, b: s.blackTime, at: Date.now(), turn: s.side };
+  try {
+    if (fresh) {
+      startOnlineGame(mine, s.fen);
+    } else {
+      // Find the legal move that leads to the position the server reports, so it can be animated.
+      const m = game.moves({ verbose: true }).find((x) => {
+        const g = new Chess(game.fen());
+        g.move({ from: x.from, to: x.to, promotion: x.promotion });
+        return g.fen().split(' ')[0] === s.placement;
+      });
+      if (m) applyServerMove(m.from, m.to, m.promotion);
+      else if (game.fen().split(' ')[0] !== s.placement) {
+        game.load(s.fen); // out of sync: take the server's position
+        board.setPosition(game.fen());
+      }
+    }
+  } catch (e) {
+    console.error(e);
+  }
+  renderMoves();
+  updateStatus();
+  updateOnlineUi();
+}
+
+// ---- Lichess ----
+function onLichessGame(g: LichessGameInfo) {
+  lichessInitialFen = g.initialFen;
+  startOnlineGame(g.color, g.initialFen);
+  renderMoves();
+  statusEl.textContent = tf('ficsGameStart', { white: g.white, black: g.black });
+  updateOnlineUi();
+}
+
+function lichessResult(s: LichessState): string {
+  const winner = s.winner === 'white' ? t('whiteWins') : s.winner === 'black' ? t('blackWins') : '';
+  const reasons: Record<string, string> = {
+    mate: t('lichessMate'), resign: t('lichessResign'), timeout: t('lichessTimeout'), outoftime: t('lichessTimeout'),
+    stalemate: t('lichessStalemate'), aborted: t('lichessAborted'), noStart: t('lichessAborted'), draw: t('draw'),
+  };
+  return [reasons[s.status] ?? t('lichessOver'), winner].filter(Boolean).join(' ');
+}
+
+function onLichessState(s: LichessState) {
+  try {
+    const have = game.history().length;
+    if (s.moves.length === have + 1) {
+      const u = s.moves[have];
+      applyServerMove(u.slice(0, 2), u.slice(2, 4), u[4]);
+    } else if (s.moves.length !== have) {
+      // Out of sync (resumed game, reconnect): replay everything from the start position.
+      startOnlineGame(onlineColor ?? 'w', lichessInitialFen);
+      for (const u of s.moves) game.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+      board.setPosition(game.fen());
+      const last = game.history({ verbose: true }).pop();
+      board.setLastMove(last ?? null);
+    }
+  } catch (e) {
+    console.error(e);
+  }
+  clocks = { w: s.wtime / 1000, b: s.btime / 1000, at: Date.now(), turn: game.turn() };
+  renderMoves();
+  if (s.status !== 'created' && s.status !== 'started') {
+    onlinePlaying = false;
+    statusEl.textContent = lichessResult(s);
+  } else {
+    onlinePlaying = true;
+    updateStatus();
+  }
+  updateOnlineUi();
+}
+
+// ---- Moves and buttons ----
+function sendOnlineMove(from: string, to: string, promotion: string) {
+  const m = game.moves({ verbose: true }).find((x) => x.from === from && x.to === to && (!x.promotion || x.promotion === promotion));
+  if (!m) return;
+  selected = null;
+  board.highlight(null, []);
+  if (isFics()) fics?.sendMove(m.san.replace(/[+#]/g, ''));
+  else lichess?.sendMove(m.from + m.to + (m.promotion ?? ''));
+}
+
+onlineConnectBtn.addEventListener('click', async () => {
+  if (isConnected()) {
+    onlineStop();
+    statusEl.textContent = t('ficsClosed');
+    updateOnlineUi();
+    return;
+  }
+  if (isFics()) {
+    const client: FicsClient = new FicsClient({
+      status: (kind, name) => {
+        statusEl.textContent = {
+          connecting: tf('ficsConnecting', { service: 'FICS' }), connected: tf('ficsConnected', { name: name ?? '' }),
+          seeking: t('ficsSeeking'), closed: t('ficsClosed'), failed: t('ficsFailed'), loginFailed: t('ficsLoginFailed'),
+        }[kind];
+        updateOnlineUi();
+      },
+      position: onFicsPosition,
+      gameStart: (white, black) => { statusEl.textContent = tf('ficsGameStart', { white, black }); },
+      gameEnd: (text) => { onlinePlaying = false; statusEl.textContent = text; updateOnlineUi(); },
+      notice: (text) => { statusEl.textContent = text; },
+      closed: () => { if (fics === client) fics = null; onlinePlaying = false; updateOnlineUi(); },
+    });
+    fics = client;
+    updateOnlineUi();
+    await client.connect(ficsUserEl.value, ficsPassEl.value);
+  } else {
+    const token = lichessTokenEl.value.trim();
+    if (!token) { statusEl.textContent = t('lichessTokenMissing'); return; }
+    const client: LichessClient = new LichessClient({
+      status: (kind, info) => {
+        statusEl.textContent = {
+          connecting: tf('ficsConnecting', { service: 'Lichess' }), connected: tf('ficsConnected', { name: info ?? '' }),
+          seeking: t('ficsSeeking'), failed: t('ficsFailed'), loginFailed: t('ficsLoginFailed'),
+          tooFast: t('lichessTooFast'), error: tf('lichessError', { text: info ?? '' }),
+        }[kind];
+        updateOnlineUi();
+      },
+      game: onLichessGame,
+      state: onLichessState,
+      notice: () => { statusEl.textContent = t('lichessDrawOffered'); },
+      closed: () => { if (lichess === client) lichess = null; onlinePlaying = false; updateOnlineUi(); },
+    });
+    lichess = client;
+    updateOnlineUi();
+    await client.connect(token);
+  }
+});
+onlineSeekBtn.addEventListener('click', () =>
+  (fics ?? lichess)?.seek(Number(onlineMinEl.value), Number(onlineIncEl.value), onlineRatedEl.checked),
+);
+onlineResignBtn.addEventListener('click', () => (fics ?? lichess)?.resign());
+onlineDrawBtn.addEventListener('click', () => (fics ?? lichess)?.draw());
+ficsUserEl.addEventListener('input', updateOnlineUi);
+
 function updateStatus() {
+  if (isOnline() && !onlinePlaying) return;
   if (game.isCheckmate()) statusEl.textContent = t(game.turn() === 'w' ? 'win_b' : 'win_w');
   else if (game.isDraw()) statusEl.textContent = t('draw');
   else {
@@ -78,6 +346,7 @@ function updateStatus() {
       .filter(Boolean)
       .join(' ');
   }
+  if (isOnline() && onlinePlaying) statusEl.textContent += '  ' + clockText();
 }
 
 function renderMoves() {
@@ -104,6 +373,7 @@ function newGame() {
   board.setSide(vsComputer() ? humanColor() : 'w');
   renderMoves();
   updateStatus();
+  if (isOnline() && !onlinePlaying) statusEl.textContent = '';
   if (engineToMove()) void engineMove();
 }
 
@@ -128,6 +398,7 @@ function onSquare(sq: string) {
 }
 
 function play(from: string, to: string, promotion = 'q') {
+  if (isOnline()) { sendOnlineMove(from, to, promotion); return; }
   const move = game.move({ from, to, promotion });
   selected = null;
   board.applyMove(move);
@@ -158,7 +429,7 @@ async function engineMove() {
 }
 
 function undo() {
-  if (thinking || !game.history().length) return;
+  if (isOnline() || thinking || !game.history().length) return;
   closePromo();
   game.undo();
   // Against the computer, step back to the human's turn (normally two plies).
@@ -180,12 +451,25 @@ promoEl.querySelectorAll<HTMLButtonElement>('button[data-p]').forEach((b) =>
   }),
 );
 $('promoCancel').addEventListener('click', closePromo);
-$('undo').addEventListener('click', undo);
-$('newgame').addEventListener('click', newGame);
-modeEl.addEventListener('change', newGame);
+$('undo').addEventListener('click', () => { undo(); closeMenuOnPhone(); });
+$('newgame').addEventListener('click', () => { newGame(); closeMenuOnPhone(); });
+modeEl.addEventListener('change', () => {
+  onlineStop();
+  updateOnlineUi();
+  newGame();
+});
 colorEl.addEventListener('change', newGame);
 styleEl.addEventListener('change', () => board.setStyle(styleEl.value as 'wood' | 'marble' | 'flat'));
 soundEl.addEventListener('change', () => (sound.enabled = soundEl.checked));
+coordsEl.addEventListener('change', () => board.setCoordinates(coordsEl.checked));
+whiteToneEl.addEventListener('input', () => applyTones('w'));
+blackToneEl.addEventListener('input', () => applyTones('b'));
+$('toneReset').addEventListener('click', () => {
+  whiteToneEl.value = String(DEFAULT_WHITE);
+  blackToneEl.value = String(DEFAULT_BLACK);
+  applyTones(null);
+  saveSettings();
+});
 levelEl.addEventListener('input', () => {
   levelOut.textContent = levelEl.value;
   void engine.setSkill(Number(levelEl.value)).catch(() => {});
@@ -194,6 +478,7 @@ levelEl.addEventListener('input', () => {
 langEl.addEventListener('change', () => {
   setLanguage(langEl.value as Lang);
   applyTranslations();
+  updateOnlineUi();
   renderMoves();
   updateStatus();
 });
@@ -203,6 +488,30 @@ document.querySelectorAll<HTMLButtonElement>('button[data-v]').forEach((b) =>
   b.addEventListener('click', () => board.setView(b.dataset.v as 'white' | 'black' | 'top' | 'side')),
 );
 
+if (!isTauri()) modeEl.querySelector('option[value="fics"]')?.remove(); // raw sockets need the native app
 loadSettings();
+updateOnlineUi();
+$('version').textContent = 'Open Chess 3D v' + __APP_VERSION__;
 void engine.setSkill(Number(levelEl.value)).catch(() => {});
-void initPieces().then(newGame);
+// "?demo" plays a short scripted opening; used by `npm run screenshot` for the README images.
+async function runDemo() {
+  sound.enabled = false;
+  modeEl.value = 'local';
+  coordsEl.checked = true;
+  board.setCoordinates(true);
+  newGame();
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  for (const san of ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6', 'd4', 'exd4']) {
+    await sleep(450);
+    const m = game.moves({ verbose: true }).find((x) => x.san === san);
+    if (m) play(m.from, m.to);
+  }
+  await sleep(1500); // let the last animation finish
+  board.freeze(); // stop continuous rendering so a screenshot can be taken even with software WebGL
+  (window as unknown as { __demoDone?: boolean }).__demoDone = true;
+}
+
+void initPieces().then(() => {
+  newGame();
+  if (new URLSearchParams(location.search).has('demo')) void runDemo();
+});
