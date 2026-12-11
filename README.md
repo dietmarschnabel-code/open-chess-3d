@@ -30,7 +30,8 @@ npm run build   # production build in dist/
 - Adjustable colour tone of the white and black pieces (black always stays darker than white)
 - Online play on Lichess (all platforms, personal API token) and FICS (freechess.org) in the desktop and Android apps (not in the browser version)
 - Optional board coordinates (A-H, 1-8) and optional display of captured pieces
-- Menu behind a three-dots button (closed by default on phones); the status line stays visible in the top bar
+- Fireworks for a win and a gentle "play again" animation for a loss (can be switched off)
+- Menu behind a three-dots button (closed by default on phones), resizable on wide screens; the status line stays visible in the top bar
 - Installable as a PWA (works offline once loaded) and packaged with Tauri for desktop and Android
 
 ## Using your own glTF pieces

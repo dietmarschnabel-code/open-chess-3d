@@ -3,6 +3,7 @@ import { Chess, type Color } from 'chess.js';
 import { Board3D } from './board3d';
 import { Engine } from './engine';
 import { initPieces, setPieceColors } from './pieces';
+import { showOutcome, clearOutcome } from './celebrate';
 import { DEFAULT_WHITE, DEFAULT_BLACK, constrain, cssColor } from './tone';
 import { sound } from './sound';
 import { FicsClient, isTauri, type Style12 } from './fics';
@@ -23,6 +24,7 @@ const promoEl = $('promo');
 const langEl = $<HTMLSelectElement>('lang');
 const coordsEl = $<HTMLInputElement>('coords');
 const capturedToggleEl = $<HTMLInputElement>('capturedToggle');
+const celebrationsEl = $<HTMLInputElement>('celebrations');
 const capturedEl = $('captured');
 const lostWEl = $('lostW');
 const lostBEl = $('lostB');
@@ -44,9 +46,48 @@ function setMenu(open: boolean) {
 }
 menuBtn.addEventListener('click', () => setMenu(panelEl.classList.contains('closed')));
 scrimEl.addEventListener('click', () => setMenu(false));
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setMenu(false); clearOutcome(); } });
 setMenu(!narrow.matches);
 const closeMenuOnPhone = () => { if (narrow.matches) setMenu(false); };
+
+// ---- Resizable menu (desktop): drag the handles on the right / bottom edge; double-click resets ----
+function setPanelSize(w: number | null, h: number | null) {
+  if (w !== null) panelEl.style.width = `${Math.round(Math.min(Math.max(w, 220), Math.min(window.innerWidth * 0.6, 640)))}px`;
+  if (h !== null) panelEl.style.height = `${Math.round(Math.min(Math.max(h, 160), window.innerHeight - 90))}px`;
+}
+function makeResizable(grip: HTMLElement, axis: 'w' | 'h') {
+  grip.addEventListener('pointerdown', (e: PointerEvent) => {
+    e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
+    const r = panelEl.getBoundingClientRect();
+    const x0 = e.clientX, y0 = e.clientY;
+    const move = (ev: PointerEvent) =>
+      axis === 'w' ? setPanelSize(r.width + ev.clientX - x0, null) : setPanelSize(null, r.height + ev.clientY - y0);
+    const up = () => {
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', up);
+      saveSettings();
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up);
+  });
+  grip.addEventListener('dblclick', () => {
+    if (axis === 'w') panelEl.style.width = '';
+    else panelEl.style.height = '';
+    saveSettings();
+  });
+  grip.addEventListener('keydown', (e: KeyboardEvent) => {
+    const r = panelEl.getBoundingClientRect();
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 20 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -20 : 0;
+    if (!step) return;
+    e.preventDefault();
+    if (axis === 'w') setPanelSize(r.width + step, null);
+    else setPanelSize(null, r.height + step);
+    saveSettings();
+  });
+}
+makeResizable($('gripW'), 'w');
+makeResizable($('gripH'), 'h');
 
 const game = new Chess();
 const board = new Board3D($('stage'), onSquare);
@@ -80,6 +121,9 @@ function loadSettings() {
     if (typeof s.sound === 'boolean') soundEl.checked = s.sound;
     if (typeof s.coords === 'boolean') coordsEl.checked = s.coords;
     if (typeof s.captured === 'boolean') capturedToggleEl.checked = s.captured;
+    if (typeof s.celebrations === 'boolean') celebrationsEl.checked = s.celebrations;
+    if (typeof s.panelW === 'number' && s.panelW > 0) setPanelSize(s.panelW, null);
+    if (typeof s.panelH === 'number' && s.panelH > 0) setPanelSize(null, s.panelH);
     if (typeof s.whiteTone === 'number') whiteToneEl.value = String(s.whiteTone);
     if (typeof s.blackTone === 'number') blackToneEl.value = String(s.blackTone);
     if (typeof s.ficsUser === 'string') ficsUserEl.value = s.ficsUser.slice(0, 17);
@@ -99,7 +143,8 @@ function loadSettings() {
 function saveSettings() {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      mode: modeEl.value, color: colorEl.value, style: styleEl.value, level: levelEl.value, sound: soundEl.checked, coords: coordsEl.checked, captured: capturedToggleEl.checked, lang: langEl.value,
+      mode: modeEl.value, color: colorEl.value, style: styleEl.value, level: levelEl.value, sound: soundEl.checked, coords: coordsEl.checked, captured: capturedToggleEl.checked, celebrations: celebrationsEl.checked, lang: langEl.value,
+      panelW: parseInt(panelEl.style.width) || 0, panelH: parseInt(panelEl.style.height) || 0,
       whiteTone: Number(whiteToneEl.value), blackTone: Number(blackToneEl.value), ficsUser: ficsUserEl.value, // never the FICS password
       opponent: onlineOpponentEl.value,
       lichessToken: lichessRememberEl.checked ? lichessTokenEl.value : '', // only if the user ticked "remember"
@@ -205,6 +250,7 @@ function onlineStop() {
   ficsGameNo = -1;
   onlineNames = { w: '', b: '' };
   incoming.clear();
+  clearOutcome();
 }
 
 /** Plays a move reported by the server (animated, with sound). */
@@ -219,6 +265,7 @@ function startOnlineGame(color: Color, fen?: string) {
   onlineColor = color;
   onlinePlaying = true;
   incoming.clear();
+  clearOutcome();
   if (fen && fen !== 'startpos') game.load(fen);
   else game.reset();
   selected = null;
@@ -342,6 +389,8 @@ function onLichessState(s: LichessState) {
   if (s.status !== 'created' && s.status !== 'started') {
     onlinePlaying = false;
     statusEl.textContent = lichessResult(s);
+    if (s.winner) announceOutcome((s.winner === 'white') === (onlineColor === 'w') ? 'win' : 'lose');
+    else if (s.status !== 'aborted' && s.status !== 'noStart') announceOutcome('draw');
   } else {
     onlinePlaying = true;
     updateStatus();
@@ -377,7 +426,13 @@ onlineConnectBtn.addEventListener('click', async () => {
       },
       position: onFicsPosition,
       gameStart: (white, black) => { statusEl.textContent = tf('ficsGameStart', { white, black }); },
-      gameEnd: (text) => { onlinePlaying = false; statusEl.textContent = text; updateOnlineUi(); },
+      gameEnd: (text, result) => {
+        onlinePlaying = false;
+        statusEl.textContent = text;
+        updateOnlineUi();
+        if (result === '1-0' || result === '0-1') announceOutcome((result === '1-0') === (onlineColor === 'w') ? 'win' : 'lose');
+        else if (result === '1/2-1/2') announceOutcome('draw');
+      },
       notice: (text) => { statusEl.textContent = text; },
       challenge: onIncomingChallenge,
       challengeGone: onChallengeGone,
@@ -471,7 +526,37 @@ function renderCaptured() {
 
 function closePromo() { pending = null; promoEl.hidden = true; }
 
+/** Banner plus fireworks (win) or falling pieces (loss); "Play again" starts a new game or a new search. */
+function announceOutcome(kind: 'win' | 'lose' | 'draw', titleOverride?: string) {
+  if (!celebrationsEl.checked) return;
+  showOutcome({
+    kind,
+    title: titleOverride ?? t(kind === 'win' ? 'youWin' : kind === 'lose' ? 'loseTitle' : 'drawTitle'),
+    subtitle: t(kind === 'win' ? 'winSub' : kind === 'lose' ? 'loseSub' : 'drawSub'),
+    action: t('playAgain'),
+    closeLabel: t('closeLabel'),
+    onAction: () => {
+      clearOutcome();
+      if (!isOnline()) newGame();
+      else if (isConnected() && !onlinePlaying) onlineSeekBtn.click(); // new search with the same settings
+      else setMenu(true);
+    },
+  });
+}
+
+function checkLocalGameEnd() {
+  if (!game.isGameOver()) return;
+  if (game.isCheckmate()) {
+    const winner: Color = game.turn() === 'w' ? 'b' : 'w';
+    if (vsComputer()) announceOutcome(winner === humanColor() ? 'win' : 'lose');
+    else announceOutcome('win', t(winner === 'w' ? 'whiteWins' : 'blackWins'));
+  } else {
+    announceOutcome('draw');
+  }
+}
+
 function newGame() {
+  clearOutcome();
   gameId++;
   thinking = false;
   closePromo();
@@ -517,6 +602,7 @@ function play(from: string, to: string, promotion = 'q') {
   );
   renderMoves();
   updateStatus();
+  checkLocalGameEnd();
   if (engineToMove()) void engineMove();
 }
 
@@ -540,6 +626,7 @@ async function engineMove() {
 function undo() {
   if (isOnline() || thinking || !game.history().length) return;
   closePromo();
+  clearOutcome();
   game.undo();
   // Against the computer, step back to the human's turn (normally two plies).
   if (vsComputer() && game.turn() !== humanColor() && game.history().length) game.undo();

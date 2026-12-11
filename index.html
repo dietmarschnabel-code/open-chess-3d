@@ -25,6 +25,7 @@
     <div id="captured" hidden><div id="lostW" class="lost w" hidden></div><div id="lostB" class="lost b" hidden></div></div>
     <div id="scrim" hidden></div>
     <aside id="panel" class="closed">
+      <div id="panelBody">
       <h1>Open Chess 3D</h1>
       <label><span data-i18n="language">Language</span>
         <select id="lang"></select>
@@ -97,6 +98,7 @@
       <label class="inline"><input id="sound" type="checkbox" checked /> <span data-i18n="sound">Sound</span></label>
       <label class="inline"><input id="coords" type="checkbox" /> <span data-i18n="coords">Coordinates</span></label>
       <label class="inline"><input id="capturedToggle" type="checkbox" /> <span data-i18n="capturedPieces">Captured pieces</span></label>
+      <label class="inline"><input id="celebrations" type="checkbox" checked /> <span data-i18n="celebrations">Win/lose animations</span></label>
       <div class="views" role="group" data-i18n-aria="camera" aria-label="Camera view">
         <button class="secondary" data-v="white" data-i18n="white">White</button>
         <button class="secondary" data-v="black" data-i18n="black">Black</button>
@@ -109,6 +111,11 @@
       </div>
       <ol id="moves" data-i18n-aria="moves" aria-label="Moves"></ol>
       <p id="version"></p>
+      </div>
+      <div id="gripW" class="grip gw" role="separator" aria-orientation="vertical" tabindex="0"
+        data-i18n-aria="resizeMenu" data-i18n-title="resizeMenu" aria-label="Resize menu" title="Resize menu (double-click to reset)"></div>
+      <div id="gripH" class="grip gh" role="separator" aria-orientation="horizontal" tabindex="0"
+        data-i18n-aria="resizeMenu" data-i18n-title="resizeMenu" aria-label="Resize menu" title="Resize menu (double-click to reset)"></div>
     </aside>
     <div id="promo" hidden>
       <div class="box" role="dialog" data-i18n-aria="promote" aria-label="Promote pawn">

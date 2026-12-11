@@ -44,7 +44,7 @@ export interface FicsHandlers {
   status: (kind: FicsStatus, name?: string) => void;
   position: (s: Style12) => void;
   gameStart: (white: string, black: string) => void;
-  gameEnd: (text: string) => void;
+  gameEnd: (text: string, result: string) => void;
   notice: (text: string) => void;
   challenge: (c: IncomingChallenge) => void;
   challengeGone: (id: string) => void;
@@ -158,7 +158,7 @@ export class FicsClient {
     }
     if ((m = l.match(/^(\S+) (?:withdraws|declines|rejects)/))) this.h.challengeGone(m[1]);
     if ((m = l.match(/^\{Game \d+ \((\S+) vs\. (\S+)\) Creating/))) { this.h.gameStart(m[1], m[2]); return; }
-    if ((m = l.match(/^\{Game \d+ \(.*?\) (.*)\} (1-0|0-1|1\/2-1\/2|\*)/))) { this.h.gameEnd(`${m[1]}. ${m[2]}`); return; }
+    if ((m = l.match(/^\{Game \d+ \(.*?\) (.*)\} (1-0|0-1|1\/2-1\/2|\*)/))) { this.h.gameEnd(`${m[1]}. ${m[2]}`, m[2]); return; }
     if (/offers you a draw|requests to abort|declines|rejects|Illegal move|not your move|Command not found|Ambiguous move|You are not playing|not a valid/i.test(l)) this.h.notice(l);
   }
 

@@ -3,15 +3,26 @@
 All notable changes to Open Chess 3D are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.3.2]
 
 ### Added
+- Win/lose celebration: when a game ends, a banner appears (vs. computer, two players, Lichess and FICS). A win
+  starts a short fireworks display, a loss lets chess pieces drift down softly and gently pulses a "Play again"
+  button, a draw shows a calm banner. "Play again" starts a new game, or a new search with the same settings
+  when playing online. Can be switched off with "Win/lose animations" in the menu, and is reduced to the banner
+  if the system asks for reduced motion. Esc or the close button dismisses it.
+- Resizable menu on wide screens: drag the handle on the right edge to change the width and the handle on the
+  bottom edge to change the height (arrow keys work on a focused handle, double-click resets). The size is
+  remembered. On phones the menu stays a full-width bottom sheet.
 - Optional "Captured pieces" display (menu checkbox, off by default, remembered): shows the pieces each side
   has lost, sorted by value, in the bottom left corner. Works in all modes (computer, two players, Lichess, FICS).
 - Incoming challenges: a challenge sent to you by another player (Lichess or FICS) now appears in the top bar
   with "Accept" and "Decline" buttons, also while the menu is closed, with a short sound. Before this, such
   challenges were ignored by the app and could only be accepted on the Lichess website.
 - Lichess challenges for other variants than standard chess are declined automatically.
+
+### Changed
+- The captured pieces display moved to the bottom right corner so it no longer overlaps the menu.
 
 ### Fixed
 - FICS: moves did nothing after the game had started, so the game seemed to be stuck. The app sent

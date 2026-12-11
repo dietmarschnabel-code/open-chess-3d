@@ -28,7 +28,10 @@ const ficsEn = {
   opponentName: 'Opponent username (optional)', challenge: 'Challenge player',
   challengeSent: 'Challenge sent to {name}. Waiting for an answer…', opponentMissing: 'Please enter the opponent’s username.',
   linkCopied: 'The browser could not be opened. The link was copied to the clipboard.',
-  accept: 'Accept', decline: 'Decline',
+  accept: 'Accept', decline: 'Decline', resizeMenu: 'Resize menu (double-click to reset)',
+  celebrations: 'Win/lose animations', youWin: 'You win!', winSub: 'Congratulations – well played!', loseTitle: 'Good game!',
+  loseSub: 'You lost this one. Ready for a rematch?', drawTitle: 'Draw', drawSub: 'Well played by both sides.',
+  playAgain: 'Play again', closeLabel: 'Close',
   challengeRated: '{name} challenges you ({tc}, rated).', challengeCasual: '{name} challenges you ({tc}, casual).',
 };
 const en = { ...baseEn, ...ficsEn };
@@ -253,6 +256,16 @@ Object.assign(STRINGS.it, { accept: 'Accetta', decline: 'Rifiuta', challengeRate
 Object.assign(STRINGS.es, { accept: 'Aceptar', decline: 'Rechazar', challengeRated: '{name} te reta ({tc}, con puntuación).', challengeCasual: '{name} te reta ({tc}, amistosa).' });
 Object.assign(STRINGS.fr, { accept: 'Accepter', decline: 'Refuser', challengeRated: '{name} vous défie ({tc}, classée).', challengeCasual: '{name} vous défie ({tc}, amicale).' });
 
+Object.assign(STRINGS.de, { resizeMenu: 'Menügröße ändern (Doppelklick zum Zurücksetzen)' });
+Object.assign(STRINGS.it, { resizeMenu: 'Ridimensiona il menu (doppio clic per ripristinare)' });
+Object.assign(STRINGS.es, { resizeMenu: 'Cambiar tamaño del menú (doble clic para restablecer)' });
+Object.assign(STRINGS.fr, { resizeMenu: 'Redimensionner le menu (double-clic pour réinitialiser)' });
+
+Object.assign(STRINGS.de, { celebrations: 'Sieg-/Niederlage-Animationen', youWin: 'Du hast gewonnen!', winSub: 'Glückwunsch – gut gespielt!', loseTitle: 'Gute Partie!', loseSub: 'Diesmal hat es nicht gereicht. Bereit für eine Revanche?', drawTitle: 'Remis', drawSub: 'Von beiden Seiten gut gespielt.', playAgain: 'Nochmal spielen', closeLabel: 'Schließen' });
+Object.assign(STRINGS.it, { celebrations: 'Animazioni di vittoria/sconfitta', youWin: 'Hai vinto!', winSub: 'Complimenti – ben giocata!', loseTitle: 'Bella partita!', loseSub: 'Stavolta non è bastato. Pronto per la rivincita?', drawTitle: 'Patta', drawSub: 'Ben giocata da entrambe le parti.', playAgain: 'Gioca ancora', closeLabel: 'Chiudi' });
+Object.assign(STRINGS.es, { celebrations: 'Animaciones de victoria/derrota', youWin: '¡Has ganado!', winSub: 'Enhorabuena, ¡bien jugado!', loseTitle: '¡Buena partida!', loseSub: 'Esta vez no ha podido ser. ¿Listo para la revancha?', drawTitle: 'Tablas', drawSub: 'Bien jugado por ambos.', playAgain: 'Jugar de nuevo', closeLabel: 'Cerrar' });
+Object.assign(STRINGS.fr, { celebrations: 'Animations de victoire/défaite', youWin: 'Vous avez gagné !', winSub: 'Félicitations, bien joué !', loseTitle: 'Belle partie !', loseSub: 'Pas cette fois. Prêt pour la revanche ?', drawTitle: 'Partie nulle', drawSub: 'Bien joué des deux côtés.', playAgain: 'Rejouer', closeLabel: 'Fermer' });
+
 // Piece letters in move notation (order K, Q, R, B, N) for languages that use their own.
 const PIECE_LETTERS: Partial<Record<Lang, string[]>> = {
   de: ['K', 'D', 'T', 'L', 'S'], fr: ['R', 'D', 'T', 'F', 'C'], it: ['R', 'D', 'T', 'A', 'C'],
@@ -283,5 +296,6 @@ export function localizeSan(san: string): string {
 
 export function applyTranslations() {
   document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n as Key)));
+  document.querySelectorAll<HTMLElement>('[data-i18n-title]').forEach((el) => (el.title = t(el.dataset.i18nTitle as Key)));
   document.querySelectorAll<HTMLElement>('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria as Key)));
 }
