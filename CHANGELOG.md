@@ -3,10 +3,28 @@
 All notable changes to Open Chess 3D are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.1]
+
+### Added
+- Both players' names (with Lichess ratings) are now shown next to the status during online games, with their
+  clocks; your own side is highlighted. The names stay visible after the game ends.
+- Challenge a specific player by username on Lichess and FICS ("Opponent username" + "Challenge player"),
+  using the chosen time control. On Lichess the name field suggests matching users while you type. Lichess
+  challenges need a token that also has the permission "Create, accept, decline challenges".
+- The last opponent name is remembered.
+
+### Changed
+- Clocks moved from the status line to the player names.
+
+### Fixed
+- Links such as "Create token" did nothing in the desktop and Android apps (the embedded webview has no browser).
+  They now open in the system's default browser through the Tauri opener plugin; if that fails, the link is
+  copied to the clipboard and the status line says so.
+
 ## [1.3.0]
 
 ### Changed
-- Version bumped to 1.3.0 (1.2.0 has already been released). Changes made after 1.2.0 are listed here.
+- Version bumped to 1.3.0 (1.2.0 had already been released). No functional changes compared to 1.2.0.
 
 ## [1.2.0]
 

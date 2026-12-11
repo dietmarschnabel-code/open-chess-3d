@@ -19,12 +19,15 @@ const ficsEn = {
   ficsGameStart: 'Game started: {white} vs {black}.',
   // Lichess
   modeLichess: 'Play online (Lichess)', lichessToken: 'Lichess API token', lichessRemember: 'Remember token on this device',
-  lichessHint: 'Create a personal token at lichess.org/account/oauth/token with the permission "Play games with the board API".',
+  lichessHint: 'Create a personal token at lichess.org/account/oauth/token with the permissions "Play games with the board API" and, to challenge players, "Create, accept, decline challenges".',
   lichessGetToken: 'Create token', lichessTokenMissing: 'Please enter a Lichess API token.',
   lichessTooFast: 'Lichess only allows rapid and slower games in apps (estimated duration of at least 8 minutes, e.g. 10+0).',
   lichessError: 'Lichess: {text}', lichessDrawOffered: 'Your opponent offers a draw. Press "Offer / accept draw" to accept.',
   whiteWins: 'White wins.', blackWins: 'Black wins.', lichessMate: 'Checkmate.', lichessResign: 'Resignation.',
   lichessTimeout: 'Time out.', lichessStalemate: 'Stalemate.', lichessAborted: 'Game aborted.', lichessOver: 'Game over.',
+  opponentName: 'Opponent username (optional)', challenge: 'Challenge player',
+  challengeSent: 'Challenge sent to {name}. Waiting for an answer…', opponentMissing: 'Please enter the opponent’s username.',
+  linkCopied: 'The browser could not be opened. The link was copied to the clipboard.',
 };
 const en = { ...baseEn, ...ficsEn };
 type BaseKey = keyof typeof baseEn;
@@ -198,7 +201,7 @@ Object.assign(STRINGS.fr, {
 
 Object.assign(STRINGS.de, {
   modeLichess: 'Online spielen (Lichess)', lichessToken: 'Lichess-API-Token', lichessRemember: 'Token auf diesem Gerät merken',
-  lichessHint: 'Erstelle unter lichess.org/account/oauth/token einen persönlichen Token mit der Berechtigung „Play games with the board API“.',
+  lichessHint: 'Erstelle unter lichess.org/account/oauth/token einen persönlichen Token mit den Berechtigungen „Play games with the board API“ und, um Spieler herauszufordern, „Create, accept, decline challenges“.',
   lichessGetToken: 'Token erstellen', lichessTokenMissing: 'Bitte gib einen Lichess-API-Token ein.',
   lichessTooFast: 'Lichess erlaubt in Apps nur Rapid und langsamere Partien (geschätzte Dauer mindestens 8 Minuten, z. B. 10+0).',
   lichessDrawOffered: 'Dein Gegner bietet Remis an. Drücke „Remis anbieten/annehmen“, um anzunehmen.',
@@ -207,7 +210,7 @@ Object.assign(STRINGS.de, {
 });
 Object.assign(STRINGS.it, {
   modeLichess: 'Gioca online (Lichess)', lichessToken: 'Token API di Lichess', lichessRemember: 'Ricorda il token su questo dispositivo',
-  lichessHint: 'Crea un token personale su lichess.org/account/oauth/token con il permesso "Play games with the board API".',
+  lichessHint: 'Crea un token personale su lichess.org/account/oauth/token con i permessi "Play games with the board API" e, per sfidare giocatori, "Create, accept, decline challenges".',
   lichessGetToken: 'Crea token', lichessTokenMissing: 'Inserisci un token API di Lichess.',
   lichessTooFast: 'Lichess consente nelle app solo partite rapide o più lente (durata stimata di almeno 8 minuti, ad es. 10+0).',
   lichessDrawOffered: 'L’avversario offre la patta. Premi "Offri/accetta patta" per accettare.',
@@ -216,7 +219,7 @@ Object.assign(STRINGS.it, {
 });
 Object.assign(STRINGS.es, {
   modeLichess: 'Jugar en línea (Lichess)', lichessToken: 'Token de API de Lichess', lichessRemember: 'Recordar el token en este dispositivo',
-  lichessHint: 'Crea un token personal en lichess.org/account/oauth/token con el permiso "Play games with the board API".',
+  lichessHint: 'Crea un token personal en lichess.org/account/oauth/token con los permisos "Play games with the board API" y, para retar a jugadores, "Create, accept, decline challenges".',
   lichessGetToken: 'Crear token', lichessTokenMissing: 'Introduce un token de API de Lichess.',
   lichessTooFast: 'Lichess solo permite partidas rápidas o más lentas en apps (duración estimada de al menos 8 minutos, p. ej. 10+0).',
   lichessDrawOffered: 'Tu rival ofrece tablas. Pulsa "Ofrecer/aceptar tablas" para aceptar.',
@@ -225,13 +228,23 @@ Object.assign(STRINGS.es, {
 });
 Object.assign(STRINGS.fr, {
   modeLichess: 'Jouer en ligne (Lichess)', lichessToken: 'Jeton d’API Lichess', lichessRemember: 'Mémoriser le jeton sur cet appareil',
-  lichessHint: 'Créez un jeton personnel sur lichess.org/account/oauth/token avec l’autorisation « Play games with the board API ».',
+  lichessHint: 'Créez un jeton personnel sur lichess.org/account/oauth/token avec les autorisations « Play games with the board API » et, pour défier des joueurs, « Create, accept, decline challenges ».',
   lichessGetToken: 'Créer un jeton', lichessTokenMissing: 'Saisissez un jeton d’API Lichess.',
   lichessTooFast: 'Lichess n’autorise dans les applications que les parties rapides ou plus lentes (durée estimée d’au moins 8 minutes, p. ex. 10+0).',
   lichessDrawOffered: 'Votre adversaire propose la nulle. Appuyez sur « Proposer/accepter la nulle » pour accepter.',
   whiteWins: 'Les Blancs gagnent.', blackWins: 'Les Noirs gagnent.', lichessMate: 'Échec et mat.', lichessResign: 'Abandon.',
   lichessTimeout: 'Temps écoulé.', lichessStalemate: 'Pat.', lichessAborted: 'Partie annulée.', lichessOver: 'Partie terminée.',
 });
+
+Object.assign(STRINGS.de, { opponentName: 'Name des Gegners (optional)', challenge: 'Spieler herausfordern', challengeSent: 'Herausforderung an {name} gesendet. Warte auf Antwort …', opponentMissing: 'Bitte gib den Benutzernamen des Gegners ein.' });
+Object.assign(STRINGS.it, { opponentName: 'Nome utente avversario (facoltativo)', challenge: 'Sfida un giocatore', challengeSent: 'Sfida inviata a {name}. In attesa di risposta…', opponentMissing: 'Inserisci il nome utente dell’avversario.' });
+Object.assign(STRINGS.es, { opponentName: 'Usuario del rival (opcional)', challenge: 'Retar a un jugador', challengeSent: 'Desafío enviado a {name}. Esperando respuesta…', opponentMissing: 'Introduce el nombre de usuario del rival.' });
+Object.assign(STRINGS.fr, { opponentName: 'Nom d’utilisateur de l’adversaire (facultatif)', challenge: 'Défier un joueur', challengeSent: 'Défi envoyé à {name}. En attente d’une réponse…', opponentMissing: 'Saisissez le nom d’utilisateur de l’adversaire.' });
+
+Object.assign(STRINGS.de, { linkCopied: 'Der Browser konnte nicht geöffnet werden. Der Link wurde in die Zwischenablage kopiert.' });
+Object.assign(STRINGS.it, { linkCopied: 'Impossibile aprire il browser. Il link è stato copiato negli appunti.' });
+Object.assign(STRINGS.es, { linkCopied: 'No se pudo abrir el navegador. El enlace se copió al portapapeles.' });
+Object.assign(STRINGS.fr, { linkCopied: 'Impossible d’ouvrir le navigateur. Le lien a été copié dans le presse-papiers.' });
 
 // Piece letters in move notation (order K, Q, R, B, N) for languages that use their own.
 const PIECE_LETTERS: Partial<Record<Lang, string[]>> = {

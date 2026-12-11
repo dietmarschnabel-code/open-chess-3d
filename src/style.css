@@ -53,6 +53,12 @@ input[type=text], input[type=password], input[type=number] { padding: 6px; borde
 button:disabled { opacity: .45; cursor: default; }
 .hint { margin: 0; font-size: 13px; color: var(--muted); }
 .hint a { color: var(--accent); }
+.hudcol { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+#players { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 4px 12px; border-radius: 14px; font-size: 14px; border: 1px solid transparent; font-variant-numeric: tabular-nums; }
+.chip.pw { background: #efe6cf; color: #1b1d22; }
+.chip.pb { background: #14151a; color: #ece6d8; border-color: #444a55; }
+.chip.me { box-shadow: 0 0 0 2px var(--accent); }
 .swatch { display: inline-block; width: 14px; height: 14px; margin-left: 8px; border-radius: 50%; border: 1px solid #666; vertical-align: -2px; }
 #version { margin: 0; font-size: 12px; color: var(--muted); }
 

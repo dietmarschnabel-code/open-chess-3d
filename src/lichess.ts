@@ -5,7 +5,7 @@
 const API = 'https://lichess.org';
 type Json = Record<string, any>;
 
-export type LichessStatus = 'connecting' | 'connected' | 'seeking' | 'failed' | 'loginFailed' | 'tooFast' | 'error';
+export type LichessStatus = 'connecting' | 'connected' | 'seeking' | 'failed' | 'loginFailed' | 'tooFast' | 'error' | 'challenged';
 
 export interface LichessGameInfo {
   id: string;
@@ -67,6 +67,7 @@ export class LichessClient {
   private myColor: 'w' | 'b' = 'w';
   private moveCount = 0;
   private finished = false;
+  private pendingChallenge = '';
 
   constructor(private h: LichessHandlers) {}
 
@@ -187,6 +188,41 @@ export class LichessClient {
     })();
   }
 
+  /** Name suggestions for the opponent field (public endpoint, no token needed). */
+  static async autocomplete(term: string): Promise<string[]> {
+    if (term.length < 3) return [];
+    try {
+      const r = await fetch(`${API}/api/player/autocomplete?term=${encodeURIComponent(term)}`);
+      if (!r.ok) return [];
+      const j: unknown = await r.json();
+      return Array.isArray(j) ? j.filter((x): x is string => typeof x === 'string').slice(0, 10) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  /** Challenges one specific player (needs the "challenge:write" scope). Any time control is allowed here. */
+  challenge(name: string, minutes: number, increment: number, rated: boolean) {
+    const user = name.trim();
+    if (!/^[A-Za-z0-9_-]{2,30}$/.test(user)) { this.h.status('error', 'invalid username'); return; }
+    const mins = Math.min(180, Math.max(1, Math.round(minutes) || 10));
+    const inc = Math.min(60, Math.max(0, Math.round(increment) || 0));
+    void (async () => {
+      try {
+        const body = new URLSearchParams({
+          rated: String(rated), 'clock.limit': String(mins * 60), 'clock.increment': String(inc), color: 'random', variant: 'standard',
+        });
+        const r = await fetch(`${API}/api/challenge/${encodeURIComponent(user)}`, { method: 'POST', headers: this.auth, body, signal: this.ctrl.signal });
+        if (!r.ok) { this.h.status('error', await this.errorText(r)); return; }
+        const j = (await r.json().catch(() => null)) as Json | null;
+        this.pendingChallenge = String(j?.challenge?.id ?? j?.id ?? '');
+        this.h.status('challenged', user);
+      } catch {
+        if (!this.ctrl.signal.aborted) this.h.status('failed');
+      }
+    })();
+  }
+
   sendMove(uci: string) {
     if (this.gameId) void this.post(`/api/board/game/${encodeURIComponent(this.gameId)}/move/${uci}`);
   }
@@ -199,6 +235,11 @@ export class LichessClient {
   }
 
   disconnect() {
+    if (this.pendingChallenge) {
+      // best effort: withdraw an unanswered challenge
+      void fetch(`${API}/api/challenge/${encodeURIComponent(this.pendingChallenge)}/cancel`, { method: 'POST', headers: this.auth, keepalive: true }).catch(() => {});
+      this.pendingChallenge = '';
+    }
     this.ctrl.abort();
     this.seekCtrl?.abort();
     this.gameCtrl?.abort();

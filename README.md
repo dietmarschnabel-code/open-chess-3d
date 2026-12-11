@@ -55,8 +55,9 @@ and icons named `openchess3d.png`.
 ## Online play (Lichess)
 
 Choose "Play online (Lichess)" in the menu. Create a personal API token at
-<https://lichess.org/account/oauth/token> with only the permission "Play games with the board API" and paste it
-into the app, then press Connect and Find opponent. Notes:
+<https://lichess.org/account/oauth/token> with the permission "Play games with the board API" (and "Create, accept,
+decline challenges" if you want to challenge specific players) and paste it into the app, then press Connect and
+Find opponent, or type a username under "Opponent username" and press Challenge player. Notes:
 
 - Lichess only allows rapid, classical and correspondence games for apps like this one (estimated duration
   time + 40 x increment of at least 8 minutes, so 10+0 works and 5+3 does not).

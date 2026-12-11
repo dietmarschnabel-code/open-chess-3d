@@ -36,7 +36,7 @@ export function parseStyle12(line: string): Style12 | null {
   };
 }
 
-export type FicsStatus = 'connecting' | 'connected' | 'seeking' | 'closed' | 'failed' | 'loginFailed';
+export type FicsStatus = 'connecting' | 'connected' | 'seeking' | 'closed' | 'failed' | 'loginFailed' | 'challenged';
 
 export interface FicsHandlers {
   status: (kind: FicsStatus, name?: string) => void;
@@ -149,6 +149,15 @@ export class FicsClient {
     const inc = Math.min(60, Math.max(0, Math.round(increment) || 0));
     this.send(`seek ${mins} ${inc} ${rated && this.user ? 'r' : 'u'}`); // guests can only play unrated games
     this.h.status('seeking');
+  }
+  /** Challenges a specific player; they have to answer with "accept". */
+  challenge(name: string, minutes: number, increment: number, rated: boolean) {
+    const user = name.trim();
+    if (!/^[A-Za-z][A-Za-z0-9]{1,16}$/.test(user)) return;
+    const mins = Math.min(180, Math.max(1, Math.round(minutes) || 10));
+    const inc = Math.min(60, Math.max(0, Math.round(increment) || 0));
+    this.send(`match ${user} ${mins} ${inc} ${rated && this.user ? 'r' : 'u'}`);
+    this.h.status('challenged', user);
   }
   sendMove(san: string) { this.send(`move ${san}`); }
   resign() { this.send('resign'); }

@@ -1,6 +1,6 @@
 [package]
 name = "openchess3d"
-version = "1.3.0"
+version = "1.3.1"
 description = "Open-source 3D chess"
 authors = ["Dietmar Schnabel"]
 license = "MIT"
@@ -15,3 +15,4 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"

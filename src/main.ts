@@ -75,6 +75,7 @@ function loadSettings() {
     if (typeof s.whiteTone === 'number') whiteToneEl.value = String(s.whiteTone);
     if (typeof s.blackTone === 'number') blackToneEl.value = String(s.blackTone);
     if (typeof s.ficsUser === 'string') ficsUserEl.value = s.ficsUser.slice(0, 17);
+    if (typeof s.opponent === 'string') onlineOpponentEl.value = s.opponent.slice(0, 30);
     if (typeof s.lichessToken === 'string' && s.lichessToken) { lichessTokenEl.value = s.lichessToken; lichessRememberEl.checked = true; }
     if (typeof s.lang === 'string' && s.lang in LANGUAGES) lang = s.lang;
   } catch { /* ignore broken or unavailable storage */ }
@@ -92,6 +93,7 @@ function saveSettings() {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
       mode: modeEl.value, color: colorEl.value, style: styleEl.value, level: levelEl.value, sound: soundEl.checked, coords: coordsEl.checked, lang: langEl.value,
       whiteTone: Number(whiteToneEl.value), blackTone: Number(blackToneEl.value), ficsUser: ficsUserEl.value, // never the FICS password
+      opponent: onlineOpponentEl.value,
       lichessToken: lichessRememberEl.checked ? lichessTokenEl.value : '', // only if the user ticked "remember"
     }));
   } catch { /* ignore */ }
@@ -126,6 +128,12 @@ const onlineDrawBtn = $<HTMLButtonElement>('onlineDraw');
 const onlineRatedEl = $<HTMLInputElement>('onlineRated');
 const onlineMinEl = $<HTMLInputElement>('onlineMin');
 const onlineIncEl = $<HTMLInputElement>('onlineInc');
+const onlineOpponentEl = $<HTMLInputElement>('onlineOpponent');
+const onlineChallengeBtn = $<HTMLButtonElement>('onlineChallenge');
+const opponentNamesEl = $('opponentNames');
+const playersEl = $('players');
+const pwEl = $('pw');
+const pbEl = $('pb');
 let fics: FicsClient | null = null;
 let lichess: LichessClient | null = null;
 let onlineColor: Color | null = null;
@@ -133,6 +141,7 @@ let onlinePlaying = false;
 let ficsGameNo = -1;
 let lichessInitialFen = 'startpos';
 let clocks = { w: 0, b: 0, at: 0, turn: 'w' as Color };
+let onlineNames = { w: '', b: '' };
 
 function isFics() { return modeEl.value === 'fics'; }
 function isLichess() { return modeEl.value === 'lichess'; }
@@ -143,11 +152,19 @@ const fmtClock = (sec: number) => {
   const s = Math.max(0, Math.floor(sec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
-function clockText() {
+/** Player names with clocks, always visible next to the status while an online game exists. */
+function renderPlayers() {
+  const show = isOnline() && onlineNames.w !== '';
+  playersEl.hidden = !show;
+  if (!show) return;
   const el = (Date.now() - clocks.at) / 1000;
-  return `♔ ${fmtClock(clocks.w - (clocks.turn === 'w' ? el : 0))}  ♚ ${fmtClock(clocks.b - (clocks.turn === 'b' ? el : 0))}`;
+  const clock = (side: Color) => (onlinePlaying ? '  ' + fmtClock(clocks[side] - (clocks.turn === side ? el : 0)) : '');
+  pwEl.textContent = `♔ ${onlineNames.w}${clock('w')}`;
+  pbEl.textContent = `♚ ${onlineNames.b}${clock('b')}`;
+  pwEl.classList.toggle('me', onlineColor === 'w');
+  pbEl.classList.toggle('me', onlineColor === 'b');
 }
-setInterval(() => { if (isOnline() && onlinePlaying) updateStatus(); }, 1000);
+setInterval(() => { if (isOnline()) renderPlayers(); }, 1000);
 
 function updateOnlineUi() {
   const on = isOnline();
@@ -163,6 +180,8 @@ function updateOnlineUi() {
   onlineResignBtn.disabled = !onlinePlaying;
   onlineDrawBtn.disabled = !onlinePlaying;
   onlineRatedEl.disabled = isFics() ? !ficsUserEl.value.trim() : false; // FICS guests cannot play rated games
+  onlineChallengeBtn.disabled = !isConnected() || onlinePlaying;
+  renderPlayers();
 }
 
 function onlineStop() {
@@ -173,6 +192,7 @@ function onlineStop() {
   l?.disconnect();
   onlinePlaying = false;
   ficsGameNo = -1;
+  onlineNames = { w: '', b: '' };
 }
 
 /** Plays a move reported by the server (animated, with sound). */
@@ -201,6 +221,7 @@ function onFicsPosition(s: Style12) {
   ficsGameNo = s.gameNo;
   onlineColor = mine;
   onlinePlaying = true;
+  onlineNames = { w: s.white, b: s.black };
   clocks = { w: s.whiteTime, b: s.blackTime, at: Date.now(), turn: s.side };
   try {
     if (fresh) {
@@ -229,6 +250,7 @@ function onFicsPosition(s: Style12) {
 // ---- Lichess ----
 function onLichessGame(g: LichessGameInfo) {
   lichessInitialFen = g.initialFen;
+  onlineNames = { w: g.white, b: g.black };
   startOnlineGame(g.color, g.initialFen);
   renderMoves();
   statusEl.textContent = tf('ficsGameStart', { white: g.white, black: g.black });
@@ -295,7 +317,7 @@ onlineConnectBtn.addEventListener('click', async () => {
       status: (kind, name) => {
         statusEl.textContent = {
           connecting: tf('ficsConnecting', { service: 'FICS' }), connected: tf('ficsConnected', { name: name ?? '' }),
-          seeking: t('ficsSeeking'), closed: t('ficsClosed'), failed: t('ficsFailed'), loginFailed: t('ficsLoginFailed'),
+          seeking: t('ficsSeeking'), challenged: tf('challengeSent', { name: name ?? '' }), closed: t('ficsClosed'), failed: t('ficsFailed'), loginFailed: t('ficsLoginFailed'),
         }[kind];
         updateOnlineUi();
       },
@@ -316,7 +338,7 @@ onlineConnectBtn.addEventListener('click', async () => {
         statusEl.textContent = {
           connecting: tf('ficsConnecting', { service: 'Lichess' }), connected: tf('ficsConnected', { name: info ?? '' }),
           seeking: t('ficsSeeking'), failed: t('ficsFailed'), loginFailed: t('ficsLoginFailed'),
-          tooFast: t('lichessTooFast'), error: tf('lichessError', { text: info ?? '' }),
+          challenged: tf('challengeSent', { name: info ?? '' }), tooFast: t('lichessTooFast'), error: tf('lichessError', { text: info ?? '' }),
         }[kind];
         updateOnlineUi();
       },
@@ -335,9 +357,26 @@ onlineSeekBtn.addEventListener('click', () =>
 );
 onlineResignBtn.addEventListener('click', () => (fics ?? lichess)?.resign());
 onlineDrawBtn.addEventListener('click', () => (fics ?? lichess)?.draw());
+onlineChallengeBtn.addEventListener('click', () => {
+  const name = onlineOpponentEl.value.trim();
+  if (!name) { statusEl.textContent = t('opponentMissing'); return; }
+  (fics ?? lichess)?.challenge(name, Number(onlineMinEl.value), Number(onlineIncEl.value), onlineRatedEl.checked);
+});
+// Name suggestions while typing (Lichess has a public player search; FICS does not).
+let suggestTimer = 0;
+onlineOpponentEl.addEventListener('input', () => {
+  window.clearTimeout(suggestTimer);
+  const term = onlineOpponentEl.value.trim();
+  if (!isLichess() || term.length < 3) { opponentNamesEl.replaceChildren(); return; }
+  suggestTimer = window.setTimeout(async () => {
+    const names = await LichessClient.autocomplete(term);
+    opponentNamesEl.replaceChildren(...names.map((n) => Object.assign(document.createElement('option'), { value: n })));
+  }, 300);
+});
 ficsUserEl.addEventListener('input', updateOnlineUi);
 
 function updateStatus() {
+  renderPlayers();
   if (isOnline() && !onlinePlaying) return;
   if (game.isCheckmate()) statusEl.textContent = t(game.turn() === 'w' ? 'win_b' : 'win_w');
   else if (game.isDraw()) statusEl.textContent = t('draw');
@@ -346,7 +385,6 @@ function updateStatus() {
       .filter(Boolean)
       .join(' ');
   }
-  if (isOnline() && onlinePlaying) statusEl.textContent += '  ' + clockText();
 }
 
 function renderMoves() {
@@ -487,6 +525,25 @@ $('panel').addEventListener('input', saveSettings);
 document.querySelectorAll<HTMLButtonElement>('button[data-v]').forEach((b) =>
   b.addEventListener('click', () => board.setView(b.dataset.v as 'white' | 'black' | 'top' | 'side')),
 );
+
+// External links: the webview of the Tauri apps cannot open a browser on its own, so hand them to the system.
+async function openExternal(url: string) {
+  try {
+    const { openUrl } = await import('@tauri-apps/plugin-opener');
+    await openUrl(url);
+  } catch {
+    try { await navigator.clipboard.writeText(url); } catch { /* ignore */ }
+    statusEl.textContent = t('linkCopied');
+  }
+}
+if (isTauri()) {
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest?.('a[href^="http"]') as HTMLAnchorElement | null;
+    if (a) { e.preventDefault(); void openExternal(a.href); }
+  });
+  // The webview's own "open link" entry would do nothing, so suppress the menu on external links.
+  document.addEventListener('contextmenu', (e) => { if ((e.target as Element).closest?.('a[href^="http"]')) e.preventDefault(); });
+}
 
 if (!isTauri()) modeEl.querySelector('option[value="fics"]')?.remove(); // raw sockets need the native app
 loadSettings();

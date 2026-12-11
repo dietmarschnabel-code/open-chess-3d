@@ -16,7 +16,10 @@
           <circle cx="10" cy="3.5" r="1.8" /><circle cx="10" cy="10" r="1.8" /><circle cx="10" cy="16.5" r="1.8" />
         </svg>
       </button>
-      <p id="status" role="status"></p>
+      <div class="hudcol">
+        <p id="status" role="status"></p>
+        <div id="players" hidden><span id="pw" class="chip pw"></span><span id="pb" class="chip pb"></span></div>
+      </div>
     </header>
     <div id="scrim" hidden></div>
     <aside id="panel" class="closed">
@@ -46,8 +49,8 @@
             <input id="lichessToken" type="password" autocomplete="off" spellcheck="false" />
           </label>
           <label class="inline"><input id="lichessRemember" type="checkbox" /> <span data-i18n="lichessRemember">Remember token on this device</span></label>
-          <p class="hint"><span data-i18n="lichessHint">Create a personal token at lichess.org/account/oauth/token with the permission "Play games with the board API".</span>
-            <a href="https://lichess.org/account/oauth/token/create?scopes[]=board:play&amp;description=Open+Chess+3D" target="_blank" rel="noopener noreferrer" data-i18n="lichessGetToken">Create token</a></p>
+          <p class="hint"><span data-i18n="lichessHint">Create a personal token at lichess.org/account/oauth/token with the permissions "Play games with the board API" and, to challenge players, "Create, accept, decline challenges".</span>
+            <a href="https://lichess.org/account/oauth/token/create?scopes[]=board:play&amp;scopes[]=challenge:write&amp;description=Open+Chess+3D" target="_blank" rel="noopener noreferrer" data-i18n="lichessGetToken">Create token</a></p>
         </div>
         <button id="onlineConnect">Connect</button>
         <div class="row">
@@ -56,6 +59,11 @@
         </div>
         <label class="inline"><input id="onlineRated" type="checkbox" /> <span data-i18n="ficsRated">Rated game</span></label>
         <button id="onlineSeek" data-i18n="ficsSeek">Find opponent</button>
+        <label><span data-i18n="opponentName">Opponent username (optional)</span>
+          <input id="onlineOpponent" type="text" list="opponentNames" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" />
+          <datalist id="opponentNames"></datalist>
+        </label>
+        <button id="onlineChallenge" class="secondary" data-i18n="challenge">Challenge player</button>
         <div class="row">
           <button id="onlineResign" class="secondary" data-i18n="resign">Resign</button>
           <button id="onlineDraw" class="secondary" data-i18n="offerDraw">Offer / accept draw</button>
