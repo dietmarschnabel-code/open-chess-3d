@@ -1,6 +1,8 @@
 // FICS (freechess.org) client. FICS speaks telnet over raw TCP, which browsers cannot open, so this only
 // works inside the Tauri apps (desktop and Android): src-tauri/src/lib.rs provides the socket and this file
 // implements the protocol (login, "style 12" boards, seeks, moves).
+import type { IncomingChallenge } from './types';
+
 export const isTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 export interface Style12 {
@@ -44,6 +46,8 @@ export interface FicsHandlers {
   gameStart: (white: string, black: string) => void;
   gameEnd: (text: string) => void;
   notice: (text: string) => void;
+  challenge: (c: IncomingChallenge) => void;
+  challengeGone: (id: string) => void;
   closed: () => void;
 }
 
@@ -56,7 +60,12 @@ export class FicsClient {
   private unlisten: Array<() => void> = [];
   private core!: typeof import('@tauri-apps/api/core');
 
-  constructor(private h: FicsHandlers) {}
+  /** Last server lines, for debugging: type window.__ficsLog in the developer console. */
+  private log: string[] = [];
+
+  constructor(private h: FicsHandlers) {
+    (globalThis as Record<string, unknown>).__ficsLog = this.log;
+  }
 
   async connect(user: string, pass: string) {
     this.user = user.trim();
@@ -130,6 +139,8 @@ export class FicsClient {
 
   private line(l: string) {
     if (!l) return;
+    this.log.push(l);
+    if (this.log.length > 300) this.log.shift();
     let m: RegExpMatchArray | null;
     if ((m = l.match(/Starting FICS session as (\w+)/))) { this.name = m[1]; return; }
     if (/Invalid password/i.test(l)) { this.h.status('loginFailed'); this.disconnect(); return; }
@@ -138,9 +149,17 @@ export class FicsClient {
       if (s && Math.abs(s.relation) === 1) this.h.position(s);
       return;
     }
+    // "Challenge: Alice (1500) Bob (1600) rated blitz 5 0." (first name = challenger, second = challenged)
+    if ((m = l.match(/^Challenge: (\S+) \(([^)]*)\) (\S+) \(([^)]*)\) (rated|unrated) \S+ (\d+) (\d+)/))) {
+      if (m[1].toLowerCase() !== this.name.toLowerCase()) {
+        this.h.challenge({ id: m[1], from: m[1], rating: /\d/.test(m[2]) ? m[2] : undefined, tc: `${m[6]}+${m[7]}`, rated: m[5] === 'rated' });
+      }
+      return;
+    }
+    if ((m = l.match(/^(\S+) (?:withdraws|declines|rejects)/))) this.h.challengeGone(m[1]);
     if ((m = l.match(/^\{Game \d+ \((\S+) vs\. (\S+)\) Creating/))) { this.h.gameStart(m[1], m[2]); return; }
     if ((m = l.match(/^\{Game \d+ \(.*?\) (.*)\} (1-0|0-1|1\/2-1\/2|\*)/))) { this.h.gameEnd(`${m[1]}. ${m[2]}`); return; }
-    if (/offers you a draw|requests to abort|declines|rejects/i.test(l)) this.h.notice(l);
+    if (/offers you a draw|requests to abort|declines|rejects|Illegal move|not your move|Command not found|Ambiguous move|You are not playing|not a valid/i.test(l)) this.h.notice(l);
   }
 
   // ---- commands ----
@@ -159,7 +178,10 @@ export class FicsClient {
     this.send(`match ${user} ${mins} ${inc} ${rated && this.user ? 'r' : 'u'}`);
     this.h.status('challenged', user);
   }
-  sendMove(san: string) { this.send(`move ${san}`); }
+  accept(id: string) { this.send(`accept ${id}`); }
+  decline(id: string) { this.send(`decline ${id}`); }
+  // FICS has no "move" command: a move is entered by simply typing it (e.g. "e7e5", "Nf3", "O-O", "e8=Q").
+  sendMove(san: string) { this.send(san); }
   resign() { this.send('resign'); }
   draw() { this.send('draw'); }
 

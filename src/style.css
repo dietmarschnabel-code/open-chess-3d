@@ -59,6 +59,13 @@ button:disabled { opacity: .45; cursor: default; }
 .chip.pw { background: #efe6cf; color: #1b1d22; }
 .chip.pb { background: #14151a; color: #ece6d8; border-color: #444a55; }
 .chip.me { box-shadow: 0 0 0 2px var(--accent); }
+#challenges { display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+.challenge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--accent); }
+.challenge button { padding: 4px 12px; }
+#captured { position: fixed; z-index: 1; left: var(--inset-left); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.lost { padding: 2px 14px; border-radius: 14px; font-size: 22px; line-height: 1.35; letter-spacing: 2px; }
+.lost.w { background: #3a3f4a; color: #f6edd6; }
+.lost.b { background: #efe6cf; color: #1b1d22; }
 .swatch { display: inline-block; width: 14px; height: 14px; margin-left: 8px; border-radius: 50%; border: 1px solid #666; vertical-align: -2px; }
 #version { margin: 0; font-size: 12px; color: var(--muted); }
 

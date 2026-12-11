@@ -5,7 +5,7 @@ const baseEn = {
   board: 'Board', wood: 'Wood', marble: 'Marble', plain: 'Plain', sound: 'Sound',
   camera: 'Camera view', top: 'Top', side: 'Side', newGame: 'New game', undo: 'Undo', language: 'Language',
   promote: 'Promote pawn to', queen: 'Queen', rook: 'Rook', bishop: 'Bishop', knight: 'Knight', cancel: 'Cancel',
-  whiteTone: 'White pieces', blackTone: 'Black pieces', toneReset: 'Reset piece colours', coords: 'Coordinates', menu: 'Menu', moves: 'Moves', toMove_w: 'White to move.', toMove_b: 'Black to move.', check: 'Check!',
+  whiteTone: 'White pieces', blackTone: 'Black pieces', toneReset: 'Reset piece colours', capturedPieces: 'Captured pieces', coords: 'Coordinates', menu: 'Menu', moves: 'Moves', toMove_w: 'White to move.', toMove_b: 'Black to move.', check: 'Check!',
   thinking: 'Computer is thinking…', win_w: 'Checkmate. White wins.', win_b: 'Checkmate. Black wins.', draw: 'Draw.',
   engineMissing: 'Chess engine not found. Run "npm install" again.', engineError: 'The computer could not move.',
 };
@@ -28,6 +28,8 @@ const ficsEn = {
   opponentName: 'Opponent username (optional)', challenge: 'Challenge player',
   challengeSent: 'Challenge sent to {name}. Waiting for an answer…', opponentMissing: 'Please enter the opponent’s username.',
   linkCopied: 'The browser could not be opened. The link was copied to the clipboard.',
+  accept: 'Accept', decline: 'Decline',
+  challengeRated: '{name} challenges you ({tc}, rated).', challengeCasual: '{name} challenges you ({tc}, casual).',
 };
 const en = { ...baseEn, ...ficsEn };
 type BaseKey = keyof typeof baseEn;
@@ -49,7 +51,7 @@ const STRINGS: Record<Lang, Dict> = {
     board: 'Brett', wood: 'Holz', marble: 'Marmor', plain: 'Einfarbig', sound: 'Ton',
     camera: 'Kameraansicht', top: 'Oben', side: 'Seite', newGame: 'Neues Spiel', undo: 'Zurück', language: 'Sprache',
     promote: 'Bauer umwandeln in', queen: 'Dame', rook: 'Turm', bishop: 'Läufer', knight: 'Springer', cancel: 'Abbrechen',
-    whiteTone: 'Weiße Figuren', blackTone: 'Schwarze Figuren', toneReset: 'Figurenfarben zurücksetzen', coords: 'Koordinaten', menu: 'Menü', moves: 'Züge', toMove_w: 'Weiß ist am Zug.', toMove_b: 'Schwarz ist am Zug.', check: 'Schach!',
+    whiteTone: 'Weiße Figuren', blackTone: 'Schwarze Figuren', toneReset: 'Figurenfarben zurücksetzen', capturedPieces: 'Geschlagene Figuren', coords: 'Koordinaten', menu: 'Menü', moves: 'Züge', toMove_w: 'Weiß ist am Zug.', toMove_b: 'Schwarz ist am Zug.', check: 'Schach!',
     thinking: 'Der Computer denkt nach …', win_w: 'Schachmatt. Weiß gewinnt.', win_b: 'Schachmatt. Schwarz gewinnt.', draw: 'Remis.',
     engineMissing: 'Schachengine nicht gefunden. Führe „npm install“ erneut aus.', engineError: 'Der Computer konnte nicht ziehen.',
   },
@@ -59,7 +61,7 @@ const STRINGS: Record<Lang, Dict> = {
     board: 'Scacchiera', wood: 'Legno', marble: 'Marmo', plain: 'Tinta unita', sound: 'Suono',
     camera: 'Vista della telecamera', top: 'Alto', side: 'Lato', newGame: 'Nuova partita', undo: 'Indietro', language: 'Lingua',
     promote: 'Promuovi il pedone a', queen: 'Donna', rook: 'Torre', bishop: 'Alfiere', knight: 'Cavallo', cancel: 'Annulla',
-    whiteTone: 'Pezzi bianchi', blackTone: 'Pezzi neri', toneReset: 'Ripristina colori dei pezzi', coords: 'Coordinate', menu: 'Menu', moves: 'Mosse', toMove_w: 'Muove il Bianco.', toMove_b: 'Muove il Nero.', check: 'Scacco!',
+    whiteTone: 'Pezzi bianchi', blackTone: 'Pezzi neri', toneReset: 'Ripristina colori dei pezzi', capturedPieces: 'Pezzi catturati', coords: 'Coordinate', menu: 'Menu', moves: 'Mosse', toMove_w: 'Muove il Bianco.', toMove_b: 'Muove il Nero.', check: 'Scacco!',
     thinking: 'Il computer sta pensando…', win_w: 'Scacco matto. Vince il Bianco.', win_b: 'Scacco matto. Vince il Nero.', draw: 'Patta.',
     engineMissing: 'Motore scacchistico non trovato. Esegui di nuovo "npm install".', engineError: 'Il computer non è riuscito a muovere.',
   },
@@ -69,7 +71,7 @@ const STRINGS: Record<Lang, Dict> = {
     board: 'Tablero', wood: 'Madera', marble: 'Mármol', plain: 'Liso', sound: 'Sonido',
     camera: 'Vista de cámara', top: 'Arriba', side: 'Lateral', newGame: 'Nueva partida', undo: 'Deshacer', language: 'Idioma',
     promote: 'Coronar el peón como', queen: 'Dama', rook: 'Torre', bishop: 'Alfil', knight: 'Caballo', cancel: 'Cancelar',
-    whiteTone: 'Piezas blancas', blackTone: 'Piezas negras', toneReset: 'Restablecer colores de las piezas', coords: 'Coordenadas', menu: 'Menú', moves: 'Jugadas', toMove_w: 'Juegan las blancas.', toMove_b: 'Juegan las negras.', check: '¡Jaque!',
+    whiteTone: 'Piezas blancas', blackTone: 'Piezas negras', toneReset: 'Restablecer colores de las piezas', capturedPieces: 'Piezas capturadas', coords: 'Coordenadas', menu: 'Menú', moves: 'Jugadas', toMove_w: 'Juegan las blancas.', toMove_b: 'Juegan las negras.', check: '¡Jaque!',
     thinking: 'El ordenador está pensando…', win_w: 'Jaque mate. Ganan las blancas.', win_b: 'Jaque mate. Ganan las negras.', draw: 'Tablas.',
     engineMissing: 'Motor de ajedrez no encontrado. Ejecuta «npm install» de nuevo.', engineError: 'El ordenador no pudo mover.',
   },
@@ -79,7 +81,7 @@ const STRINGS: Record<Lang, Dict> = {
     board: 'Échiquier', wood: 'Bois', marble: 'Marbre', plain: 'Uni', sound: 'Son',
     camera: 'Vue de la caméra', top: 'Dessus', side: 'Côté', newGame: 'Nouvelle partie', undo: 'Annuler le coup', language: 'Langue',
     promote: 'Promouvoir le pion en', queen: 'Dame', rook: 'Tour', bishop: 'Fou', knight: 'Cavalier', cancel: 'Fermer',
-    whiteTone: 'Pièces blanches', blackTone: 'Pièces noires', toneReset: 'Réinitialiser les couleurs des pièces', coords: 'Coordonnées', menu: 'Menu', moves: 'Coups', toMove_w: 'Les Blancs jouent.', toMove_b: 'Les Noirs jouent.', check: 'Échec !',
+    whiteTone: 'Pièces blanches', blackTone: 'Pièces noires', toneReset: 'Réinitialiser les couleurs des pièces', capturedPieces: 'Pièces capturées', coords: 'Coordonnées', menu: 'Menu', moves: 'Coups', toMove_w: 'Les Blancs jouent.', toMove_b: 'Les Noirs jouent.', check: 'Échec !',
     thinking: 'L’ordinateur réfléchit…', win_w: 'Échec et mat. Les Blancs gagnent.', win_b: 'Échec et mat. Les Noirs gagnent.', draw: 'Partie nulle.',
     engineMissing: 'Moteur d’échecs introuvable. Relancez « npm install ».', engineError: 'L’ordinateur n’a pas pu jouer.',
   },
@@ -89,7 +91,7 @@ const STRINGS: Record<Lang, Dict> = {
     board: 'Tabuleiro', wood: 'Madeira', marble: 'Mármore', plain: 'Liso', sound: 'Som',
     camera: 'Vista da câmera', top: 'Cima', side: 'Lateral', newGame: 'Novo jogo', undo: 'Desfazer', language: 'Idioma',
     promote: 'Promover o peão para', queen: 'Dama', rook: 'Torre', bishop: 'Bispo', knight: 'Cavalo', cancel: 'Cancelar',
-    whiteTone: 'Peças brancas', blackTone: 'Peças pretas', toneReset: 'Restaurar cores das peças', coords: 'Coordenadas', menu: 'Menu', moves: 'Lances', toMove_w: 'Vez das brancas.', toMove_b: 'Vez das pretas.', check: 'Xeque!',
+    whiteTone: 'Peças brancas', blackTone: 'Peças pretas', toneReset: 'Restaurar cores das peças', capturedPieces: 'Peças capturadas', coords: 'Coordenadas', menu: 'Menu', moves: 'Lances', toMove_w: 'Vez das brancas.', toMove_b: 'Vez das pretas.', check: 'Xeque!',
     thinking: 'O computador está pensando…', win_w: 'Xeque-mate. As brancas vencem.', win_b: 'Xeque-mate. As pretas vencem.', draw: 'Empate.',
     engineMissing: 'Motor de xadrez não encontrado. Execute "npm install" novamente.', engineError: 'O computador não conseguiu jogar.',
   },
@@ -99,7 +101,7 @@ const STRINGS: Record<Lang, Dict> = {
     board: 'Bord', wood: 'Hout', marble: 'Marmer', plain: 'Effen', sound: 'Geluid',
     camera: 'Camerastandpunt', top: 'Boven', side: 'Zijkant', newGame: 'Nieuw spel', undo: 'Zet terug', language: 'Taal',
     promote: 'Pion promoveren tot', queen: 'Dame', rook: 'Toren', bishop: 'Loper', knight: 'Paard', cancel: 'Annuleren',
-    whiteTone: 'Witte stukken', blackTone: 'Zwarte stukken', toneReset: 'Stukkleuren herstellen', coords: 'Coördinaten', menu: 'Menu', moves: 'Zetten', toMove_w: 'Wit is aan zet.', toMove_b: 'Zwart is aan zet.', check: 'Schaak!',
+    whiteTone: 'Witte stukken', blackTone: 'Zwarte stukken', toneReset: 'Stukkleuren herstellen', capturedPieces: 'Geslagen stukken', coords: 'Coördinaten', menu: 'Menu', moves: 'Zetten', toMove_w: 'Wit is aan zet.', toMove_b: 'Zwart is aan zet.', check: 'Schaak!',
     thinking: 'De computer denkt na…', win_w: 'Schaakmat. Wit wint.', win_b: 'Schaakmat. Zwart wint.', draw: 'Remise.',
     engineMissing: 'Schaakengine niet gevonden. Voer "npm install" opnieuw uit.', engineError: 'De computer kon niet zetten.',
   },
@@ -109,7 +111,7 @@ const STRINGS: Record<Lang, Dict> = {
     board: 'Szachownica', wood: 'Drewno', marble: 'Marmur', plain: 'Jednolita', sound: 'Dźwięk',
     camera: 'Widok kamery', top: 'Góra', side: 'Bok', newGame: 'Nowa gra', undo: 'Cofnij', language: 'Język',
     promote: 'Promuj pionka na', queen: 'Hetman', rook: 'Wieża', bishop: 'Goniec', knight: 'Skoczek', cancel: 'Anuluj',
-    whiteTone: 'Białe figury', blackTone: 'Czarne figury', toneReset: 'Przywróć kolory figur', coords: 'Współrzędne', menu: 'Menu', moves: 'Ruchy', toMove_w: 'Ruch białych.', toMove_b: 'Ruch czarnych.', check: 'Szach!',
+    whiteTone: 'Białe figury', blackTone: 'Czarne figury', toneReset: 'Przywróć kolory figur', capturedPieces: 'Zbite figury', coords: 'Współrzędne', menu: 'Menu', moves: 'Ruchy', toMove_w: 'Ruch białych.', toMove_b: 'Ruch czarnych.', check: 'Szach!',
     thinking: 'Komputer myśli…', win_w: 'Mat. Wygrywają białe.', win_b: 'Mat. Wygrywają czarne.', draw: 'Remis.',
     engineMissing: 'Nie znaleziono silnika szachowego. Uruchom ponownie „npm install”.', engineError: 'Komputer nie mógł wykonać ruchu.',
   },
@@ -119,7 +121,7 @@ const STRINGS: Record<Lang, Dict> = {
     board: 'Доска', wood: 'Дерево', marble: 'Мрамор', plain: 'Однотонная', sound: 'Звук',
     camera: 'Вид камеры', top: 'Сверху', side: 'Сбоку', newGame: 'Новая игра', undo: 'Отменить ход', language: 'Язык',
     promote: 'Превратить пешку в', queen: 'Ферзь', rook: 'Ладья', bishop: 'Слон', knight: 'Конь', cancel: 'Отмена',
-    whiteTone: 'Белые фигуры', blackTone: 'Чёрные фигуры', toneReset: 'Сбросить цвета фигур', coords: 'Координаты', menu: 'Меню', moves: 'Ходы', toMove_w: 'Ход белых.', toMove_b: 'Ход чёрных.', check: 'Шах!',
+    whiteTone: 'Белые фигуры', blackTone: 'Чёрные фигуры', toneReset: 'Сбросить цвета фигур', capturedPieces: 'Взятые фигуры', coords: 'Координаты', menu: 'Меню', moves: 'Ходы', toMove_w: 'Ход белых.', toMove_b: 'Ход чёрных.', check: 'Шах!',
     thinking: 'Компьютер думает…', win_w: 'Мат. Белые выиграли.', win_b: 'Мат. Чёрные выиграли.', draw: 'Ничья.',
     engineMissing: 'Шахматный движок не найден. Снова выполните «npm install».', engineError: 'Компьютер не смог сделать ход.',
   },
@@ -129,7 +131,7 @@ const STRINGS: Record<Lang, Dict> = {
     board: 'Tahta', wood: 'Ahşap', marble: 'Mermer', plain: 'Düz', sound: 'Ses',
     camera: 'Kamera görünümü', top: 'Üst', side: 'Yan', newGame: 'Yeni oyun', undo: 'Geri al', language: 'Dil',
     promote: 'Piyonu şuna terfi ettir', queen: 'Vezir', rook: 'Kale', bishop: 'Fil', knight: 'At', cancel: 'İptal',
-    whiteTone: 'Beyaz taşlar', blackTone: 'Siyah taşlar', toneReset: 'Taş renklerini sıfırla', coords: 'Koordinatlar', menu: 'Menü', moves: 'Hamleler', toMove_w: 'Sıra beyazda.', toMove_b: 'Sıra siyahta.', check: 'Şah!',
+    whiteTone: 'Beyaz taşlar', blackTone: 'Siyah taşlar', toneReset: 'Taş renklerini sıfırla', capturedPieces: 'Alınan taşlar', coords: 'Koordinatlar', menu: 'Menü', moves: 'Hamleler', toMove_w: 'Sıra beyazda.', toMove_b: 'Sıra siyahta.', check: 'Şah!',
     thinking: 'Bilgisayar düşünüyor…', win_w: 'Şah mat. Beyaz kazandı.', win_b: 'Şah mat. Siyah kazandı.', draw: 'Berabere.',
     engineMissing: 'Satranç motoru bulunamadı. "npm install" komutunu tekrar çalıştırın.', engineError: 'Bilgisayar hamle yapamadı.',
   },
@@ -139,7 +141,7 @@ const STRINGS: Record<Lang, Dict> = {
     board: '盤', wood: '木目', marble: '大理石', plain: '無地', sound: 'サウンド',
     camera: 'カメラ視点', top: '上', side: '横', newGame: '新しいゲーム', undo: '元に戻す', language: '言語',
     promote: 'ポーンの昇格先', queen: 'クイーン', rook: 'ルーク', bishop: 'ビショップ', knight: 'ナイト', cancel: 'キャンセル',
-    whiteTone: '白の駒', blackTone: '黒の駒', toneReset: '駒の色をリセット', coords: '座標', menu: 'メニュー', moves: '指し手', toMove_w: '白の番です。', toMove_b: '黒の番です。', check: 'チェック！',
+    whiteTone: '白の駒', blackTone: '黒の駒', toneReset: '駒の色をリセット', capturedPieces: '取られた駒', coords: '座標', menu: 'メニュー', moves: '指し手', toMove_w: '白の番です。', toMove_b: '黒の番です。', check: 'チェック！',
     thinking: 'コンピュータが考え中…', win_w: 'チェックメイト。白の勝ちです。', win_b: 'チェックメイト。黒の勝ちです。', draw: '引き分けです。',
     engineMissing: 'チェスエンジンが見つかりません。「npm install」を再実行してください。', engineError: 'コンピュータが指せませんでした。',
   },
@@ -149,7 +151,7 @@ const STRINGS: Record<Lang, Dict> = {
     board: '棋盘', wood: '木纹', marble: '大理石', plain: '纯色', sound: '声音',
     camera: '视角', top: '俯视', side: '侧视', newGame: '新游戏', undo: '悔棋', language: '语言',
     promote: '兵升变为', queen: '后', rook: '车', bishop: '象', knight: '马', cancel: '取消',
-    whiteTone: '白方棋子', blackTone: '黑方棋子', toneReset: '重置棋子颜色', coords: '坐标', menu: '菜单', moves: '着法', toMove_w: '轮到白方走棋。', toMove_b: '轮到黑方走棋。', check: '将军！',
+    whiteTone: '白方棋子', blackTone: '黑方棋子', toneReset: '重置棋子颜色', capturedPieces: '被吃的棋子', coords: '坐标', menu: '菜单', moves: '着法', toMove_w: '轮到白方走棋。', toMove_b: '轮到黑方走棋。', check: '将军！',
     thinking: '电脑正在思考…', win_w: '将死。白方获胜。', win_b: '将死。黑方获胜。', draw: '和棋。',
     engineMissing: '未找到国际象棋引擎。请重新运行“npm install”。', engineError: '电脑无法走棋。',
   },
@@ -159,7 +161,7 @@ const STRINGS: Record<Lang, Dict> = {
     board: '체스판', wood: '나무', marble: '대리석', plain: '단색', sound: '소리',
     camera: '카메라 시점', top: '위', side: '옆', newGame: '새 게임', undo: '무르기', language: '언어',
     promote: '폰 승급', queen: '퀸', rook: '룩', bishop: '비숍', knight: '나이트', cancel: '취소',
-    whiteTone: '백 기물', blackTone: '흑 기물', toneReset: '기물 색상 초기화', coords: '좌표', menu: '메뉴', moves: '기보', toMove_w: '백의 차례입니다.', toMove_b: '흑의 차례입니다.', check: '체크!',
+    whiteTone: '백 기물', blackTone: '흑 기물', toneReset: '기물 색상 초기화', capturedPieces: '잡힌 기물', coords: '좌표', menu: '메뉴', moves: '기보', toMove_w: '백의 차례입니다.', toMove_b: '흑의 차례입니다.', check: '체크!',
     thinking: '컴퓨터가 생각 중…', win_w: '체크메이트. 백이 이겼습니다.', win_b: '체크메이트. 흑이 이겼습니다.', draw: '무승부입니다.',
     engineMissing: '체스 엔진을 찾을 수 없습니다. "npm install"을 다시 실행하세요.', engineError: '컴퓨터가 수를 둘 수 없었습니다.',
   },
@@ -245,6 +247,11 @@ Object.assign(STRINGS.de, { linkCopied: 'Der Browser konnte nicht geöffnet werd
 Object.assign(STRINGS.it, { linkCopied: 'Impossibile aprire il browser. Il link è stato copiato negli appunti.' });
 Object.assign(STRINGS.es, { linkCopied: 'No se pudo abrir el navegador. El enlace se copió al portapapeles.' });
 Object.assign(STRINGS.fr, { linkCopied: 'Impossible d’ouvrir le navigateur. Le lien a été copié dans le presse-papiers.' });
+
+Object.assign(STRINGS.de, { accept: 'Annehmen', decline: 'Ablehnen', challengeRated: '{name} fordert dich heraus ({tc}, gewertet).', challengeCasual: '{name} fordert dich heraus ({tc}, ungewertet).' });
+Object.assign(STRINGS.it, { accept: 'Accetta', decline: 'Rifiuta', challengeRated: '{name} ti sfida ({tc}, classificata).', challengeCasual: '{name} ti sfida ({tc}, amichevole).' });
+Object.assign(STRINGS.es, { accept: 'Aceptar', decline: 'Rechazar', challengeRated: '{name} te reta ({tc}, con puntuación).', challengeCasual: '{name} te reta ({tc}, amistosa).' });
+Object.assign(STRINGS.fr, { accept: 'Accepter', decline: 'Refuser', challengeRated: '{name} vous défie ({tc}, classée).', challengeCasual: '{name} vous défie ({tc}, amicale).' });
 
 // Piece letters in move notation (order K, Q, R, B, N) for languages that use their own.
 const PIECE_LETTERS: Partial<Record<Lang, string[]>> = {

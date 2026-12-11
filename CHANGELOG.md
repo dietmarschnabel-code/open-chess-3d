@@ -3,6 +3,22 @@
 All notable changes to Open Chess 3D are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Optional "Captured pieces" display (menu checkbox, off by default, remembered): shows the pieces each side
+  has lost, sorted by value, in the bottom left corner. Works in all modes (computer, two players, Lichess, FICS).
+- Incoming challenges: a challenge sent to you by another player (Lichess or FICS) now appears in the top bar
+  with "Accept" and "Decline" buttons, also while the menu is closed, with a short sound. Before this, such
+  challenges were ignored by the app and could only be accepted on the Lichess website.
+- Lichess challenges for other variants than standard chess are declined automatically.
+
+### Fixed
+- FICS: moves did nothing after the game had started, so the game seemed to be stuck. The app sent
+  "move e7e5", but FICS has no such command: moves are typed directly. FICS error replies such as
+  "Illegal move" or "Command not found" are now shown in the status line, and the last server lines are kept in
+  `window.__ficsLog` for debugging.
+
 ## [1.3.1]
 
 ### Added

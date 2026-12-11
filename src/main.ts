@@ -6,6 +6,7 @@ import { initPieces, setPieceColors } from './pieces';
 import { DEFAULT_WHITE, DEFAULT_BLACK, constrain, cssColor } from './tone';
 import { sound } from './sound';
 import { FicsClient, isTauri, type Style12 } from './fics';
+import type { IncomingChallenge } from './types';
 import { LichessClient, type LichessGameInfo, type LichessState } from './lichess';
 import { LANGUAGES, type Lang, t, tf, setLanguage, detectLanguage, applyTranslations, localizeSan } from './i18n';
 
@@ -21,6 +22,12 @@ const movesEl = $('moves');
 const promoEl = $('promo');
 const langEl = $<HTMLSelectElement>('lang');
 const coordsEl = $<HTMLInputElement>('coords');
+const capturedToggleEl = $<HTMLInputElement>('capturedToggle');
+const capturedEl = $('captured');
+const lostWEl = $('lostW');
+const lostBEl = $('lostB');
+const PIECE_GLYPH: Record<string, string> = { q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+const PIECE_ORDER = ['q', 'r', 'b', 'n', 'p'];
 const whiteToneEl = $<HTMLInputElement>('whiteTone');
 const blackToneEl = $<HTMLInputElement>('blackTone');
 for (const [code, name] of Object.entries(LANGUAGES)) langEl.add(new Option(name, code));
@@ -72,6 +79,7 @@ function loadSettings() {
     if (typeof s.level === 'string' && Number(s.level) >= 0 && Number(s.level) <= 20) levelEl.value = s.level;
     if (typeof s.sound === 'boolean') soundEl.checked = s.sound;
     if (typeof s.coords === 'boolean') coordsEl.checked = s.coords;
+    if (typeof s.captured === 'boolean') capturedToggleEl.checked = s.captured;
     if (typeof s.whiteTone === 'number') whiteToneEl.value = String(s.whiteTone);
     if (typeof s.blackTone === 'number') blackToneEl.value = String(s.blackTone);
     if (typeof s.ficsUser === 'string') ficsUserEl.value = s.ficsUser.slice(0, 17);
@@ -91,7 +99,7 @@ function loadSettings() {
 function saveSettings() {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      mode: modeEl.value, color: colorEl.value, style: styleEl.value, level: levelEl.value, sound: soundEl.checked, coords: coordsEl.checked, lang: langEl.value,
+      mode: modeEl.value, color: colorEl.value, style: styleEl.value, level: levelEl.value, sound: soundEl.checked, coords: coordsEl.checked, captured: capturedToggleEl.checked, lang: langEl.value,
       whiteTone: Number(whiteToneEl.value), blackTone: Number(blackToneEl.value), ficsUser: ficsUserEl.value, // never the FICS password
       opponent: onlineOpponentEl.value,
       lichessToken: lichessRememberEl.checked ? lichessTokenEl.value : '', // only if the user ticked "remember"
@@ -132,6 +140,7 @@ const onlineOpponentEl = $<HTMLInputElement>('onlineOpponent');
 const onlineChallengeBtn = $<HTMLButtonElement>('onlineChallenge');
 const opponentNamesEl = $('opponentNames');
 const playersEl = $('players');
+const challengesEl = $('challenges');
 const pwEl = $('pw');
 const pbEl = $('pb');
 let fics: FicsClient | null = null;
@@ -142,6 +151,7 @@ let ficsGameNo = -1;
 let lichessInitialFen = 'startpos';
 let clocks = { w: 0, b: 0, at: 0, turn: 'w' as Color };
 let onlineNames = { w: '', b: '' };
+const incoming = new Map<string, IncomingChallenge>(); // challenges others sent to us
 
 function isFics() { return modeEl.value === 'fics'; }
 function isLichess() { return modeEl.value === 'lichess'; }
@@ -181,6 +191,7 @@ function updateOnlineUi() {
   onlineDrawBtn.disabled = !onlinePlaying;
   onlineRatedEl.disabled = isFics() ? !ficsUserEl.value.trim() : false; // FICS guests cannot play rated games
   onlineChallengeBtn.disabled = !isConnected() || onlinePlaying;
+  renderChallenges();
   renderPlayers();
 }
 
@@ -193,6 +204,7 @@ function onlineStop() {
   onlinePlaying = false;
   ficsGameNo = -1;
   onlineNames = { w: '', b: '' };
+  incoming.clear();
 }
 
 /** Plays a move reported by the server (animated, with sound). */
@@ -206,12 +218,54 @@ function applyServerMove(from: string, to: string, promotion?: string) {
 function startOnlineGame(color: Color, fen?: string) {
   onlineColor = color;
   onlinePlaying = true;
+  incoming.clear();
   if (fen && fen !== 'startpos') game.load(fen);
   else game.reset();
   selected = null;
   board.setPosition(game.fen());
   board.setLastMove(null);
   board.setSide(color);
+}
+
+// ---- Incoming challenges (shown in the top bar, so they are visible with the menu closed) ----
+const challengeLabel = (c: IncomingChallenge) =>
+  tf(c.rated ? 'challengeRated' : 'challengeCasual', { name: c.from + (c.rating ? ` (${c.rating})` : ''), tc: c.tc });
+
+function renderChallenges() {
+  challengesEl.replaceChildren();
+  challengesEl.hidden = incoming.size === 0 || onlinePlaying;
+  for (const c of incoming.values()) {
+    const row = document.createElement('div');
+    row.className = 'challenge';
+    const text = document.createElement('span');
+    text.textContent = challengeLabel(c);
+    const mk = (label: string, accept: boolean, secondary: boolean) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      if (secondary) b.className = 'secondary';
+      b.addEventListener('click', () => {
+        incoming.delete(c.id);
+        const client = fics ?? lichess;
+        if (accept) client?.accept(c.id);
+        else client?.decline(c.id);
+        renderChallenges();
+      });
+      return b;
+    };
+    row.append(text, mk(t('accept'), true, false), mk(t('decline'), false, true));
+    challengesEl.append(row);
+  }
+}
+
+function onIncomingChallenge(c: IncomingChallenge) {
+  if (onlinePlaying) return; // one game at a time
+  incoming.set(c.id, c);
+  sound.play('check');
+  renderChallenges();
+}
+function onChallengeGone(id: string) {
+  incoming.delete(id);
+  renderChallenges();
 }
 
 // ---- FICS ----
@@ -325,6 +379,8 @@ onlineConnectBtn.addEventListener('click', async () => {
       gameStart: (white, black) => { statusEl.textContent = tf('ficsGameStart', { white, black }); },
       gameEnd: (text) => { onlinePlaying = false; statusEl.textContent = text; updateOnlineUi(); },
       notice: (text) => { statusEl.textContent = text; },
+      challenge: onIncomingChallenge,
+      challengeGone: onChallengeGone,
       closed: () => { if (fics === client) fics = null; onlinePlaying = false; updateOnlineUi(); },
     });
     fics = client;
@@ -345,6 +401,8 @@ onlineConnectBtn.addEventListener('click', async () => {
       game: onLichessGame,
       state: onLichessState,
       notice: () => { statusEl.textContent = t('lichessDrawOffered'); },
+      challenge: onIncomingChallenge,
+      challengeGone: onChallengeGone,
       closed: () => { if (lichess === client) lichess = null; onlinePlaying = false; updateOnlineUi(); },
     });
     lichess = client;
@@ -396,6 +454,19 @@ function renderMoves() {
     movesEl.appendChild(li);
   }
   movesEl.scrollTop = movesEl.scrollHeight;
+  renderCaptured();
+}
+
+/** Optional display of the pieces each side has lost, taken from the capture moves of the game. */
+function renderCaptured() {
+  const lost: Record<Color, string[]> = { w: [], b: [] };
+  for (const m of game.history({ verbose: true })) if (m.captured) lost[m.color === 'w' ? 'b' : 'w'].push(m.captured);
+  const fmt = (a: string[]) => a.sort((x, y) => PIECE_ORDER.indexOf(x) - PIECE_ORDER.indexOf(y)).map((p) => PIECE_GLYPH[p]).join('');
+  lostWEl.textContent = fmt(lost.w);
+  lostBEl.textContent = fmt(lost.b);
+  lostWEl.hidden = lost.w.length === 0;
+  lostBEl.hidden = lost.b.length === 0;
+  capturedEl.hidden = !capturedToggleEl.checked || (lost.w.length === 0 && lost.b.length === 0);
 }
 
 function closePromo() { pending = null; promoEl.hidden = true; }
@@ -500,6 +571,7 @@ colorEl.addEventListener('change', newGame);
 styleEl.addEventListener('change', () => board.setStyle(styleEl.value as 'wood' | 'marble' | 'flat'));
 soundEl.addEventListener('change', () => (sound.enabled = soundEl.checked));
 coordsEl.addEventListener('change', () => board.setCoordinates(coordsEl.checked));
+capturedToggleEl.addEventListener('change', renderCaptured);
 whiteToneEl.addEventListener('input', () => applyTones('w'));
 blackToneEl.addEventListener('input', () => applyTones('b'));
 $('toneReset').addEventListener('click', () => {

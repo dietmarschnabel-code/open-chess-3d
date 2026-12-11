@@ -29,7 +29,7 @@ npm run build   # production build in dist/
 - 13 interface languages (English, German, Italian, Spanish, French, Portuguese, Dutch, Polish, Russian, Turkish, Japanese, Chinese (Simplified), Korean); the browser language is used on first start and the choice is remembered
 - Adjustable colour tone of the white and black pieces (black always stays darker than white)
 - Online play on Lichess (all platforms, personal API token) and FICS (freechess.org) in the desktop and Android apps (not in the browser version)
-- Optional board coordinates (A-H, 1-8)
+- Optional board coordinates (A-H, 1-8) and optional display of captured pieces
 - Menu behind a three-dots button (closed by default on phones); the status line stays visible in the top bar
 - Installable as a PWA (works offline once loaded) and packaged with Tauri for desktop and Android
 
@@ -59,6 +59,7 @@ Choose "Play online (Lichess)" in the menu. Create a personal API token at
 decline challenges" if you want to challenge specific players) and paste it into the app, then press Connect and
 Find opponent, or type a username under "Opponent username" and press Challenge player. Notes:
 
+- Challenges that other players send you appear in the top bar with Accept and Decline buttons.
 - Lichess only allows rapid, classical and correspondence games for apps like this one (estimated duration
   time + 40 x increment of at least 8 minutes, so 10+0 works and 5+3 does not).
 - Engine assistance is strictly forbidden in these games. The computer opponent is a separate mode, and the

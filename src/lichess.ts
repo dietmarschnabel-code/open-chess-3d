@@ -2,6 +2,8 @@
 // in the browser, the desktop apps and Android. Authentication: a personal API token with the "board:play"
 // scope (https://lichess.org/account/oauth/token). Lichess forbids engine assistance in these games; this app
 // offers none while an online game is running.
+import type { IncomingChallenge } from './types';
+
 const API = 'https://lichess.org';
 type Json = Record<string, any>;
 
@@ -29,6 +31,8 @@ export interface LichessHandlers {
   game: (g: LichessGameInfo) => void;
   state: (s: LichessState) => void;
   notice: (kind: 'drawOffered') => void;
+  challenge: (c: IncomingChallenge) => void;
+  challengeGone: (id: string) => void;
   closed: () => void;
 }
 
@@ -102,11 +106,37 @@ export class LichessClient {
         if (!res.ok) throw new Error(String(res.status));
         for await (const ev of ndjson(res)) {
           if (ev.type === 'gameStart' && ev.game) this.startGame(ev.game);
+          else if (ev.type === 'challenge' && ev.challenge) this.onChallenge(ev.challenge);
+          else if ((ev.type === 'challengeCanceled' || ev.type === 'challengeDeclined') && ev.challenge) {
+            this.h.challengeGone(String(ev.challenge.id));
+          }
         }
       } catch { /* reconnect below */ }
       if (!signal.aborted) await sleep(3000, signal);
     }
   }
+
+  /** The stream also reports challenges we sent ourselves; only challenges from others are shown. */
+  private onChallenge(c: Json) {
+    const id = String(c.id ?? '');
+    const from = c.challenger as Json | undefined;
+    if (!id || !from) return;
+    if (String(from.id ?? '').toLowerCase() === this.me.toLowerCase()) return;
+    if (c.variant?.key && c.variant.key !== 'standard') {
+      void this.post(`/api/challenge/${encodeURIComponent(id)}/decline`, new URLSearchParams({ reason: 'standard' }));
+      return;
+    }
+    this.h.challenge({
+      id,
+      from: String(from.name ?? from.id ?? '?'),
+      rating: from.rating ? String(from.rating) : undefined,
+      tc: String(c.timeControl?.show ?? c.speed ?? ''),
+      rated: !!c.rated,
+    });
+  }
+
+  accept(id: string) { void this.post(`/api/challenge/${encodeURIComponent(id)}/accept`); }
+  decline(id: string) { void this.post(`/api/challenge/${encodeURIComponent(id)}/decline`); }
 
   private startGame(g: Json) {
     const id = String(g.gameId ?? g.id ?? '');
@@ -160,9 +190,9 @@ export class LichessClient {
     return j?.error ? String(j.error) : `HTTP ${res.status}`;
   }
 
-  private async post(path: string) {
+  private async post(path: string, body?: URLSearchParams) {
     try {
-      const r = await fetch(`${API}${path}`, { method: 'POST', headers: this.auth });
+      const r = await fetch(`${API}${path}`, { method: 'POST', headers: this.auth, body });
       if (!r.ok) this.h.status('error', await this.errorText(r));
     } catch {
       this.h.status('failed');
