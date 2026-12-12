@@ -15,14 +15,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
   bottom edge to change the height (arrow keys work on a focused handle, double-click resets). The size is
   remembered. On phones the menu stays a full-width bottom sheet.
 - Optional "Captured pieces" display (menu checkbox, off by default, remembered): shows the pieces each side
-  has lost, sorted by value, in the bottom left corner. Works in all modes (computer, two players, Lichess, FICS).
+  has lost, sorted by value, in the bottom right corner. Works in all modes (computer, two players, Lichess, FICS).
 - Incoming challenges: a challenge sent to you by another player (Lichess or FICS) now appears in the top bar
   with "Accept" and "Decline" buttons, also while the menu is closed, with a short sound. Before this, such
   challenges were ignored by the app and could only be accepted on the Lichess website.
 - Lichess challenges for other variants than standard chess are declined automatically.
-
-### Changed
-- The captured pieces display moved to the bottom right corner so it no longer overlaps the menu.
 
 ### Fixed
 - FICS: moves did nothing after the game had started, so the game seemed to be stuck. The app sent
